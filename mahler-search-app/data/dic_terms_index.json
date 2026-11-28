@@ -876,6 +876,7 @@
   },
   "ausklang": "term-ausklang",
   "auslaufen": "term-auslaufen",
+  "ausschlagen": "term-ausschlagen",
   "aussen": "term-aussen",
   "ausser-sich": {
     "id": "term-ausser-sich",
@@ -1704,16 +1705,11 @@
   "blick": {
     "id": "term-blick",
     "exampleVariants": [
-      "Blickes",
-      "Blicke"
+      "Blickes"
     ],
     "exampleVariantDetails": [
       {
         "form": "Blickes",
-        "type": "名詞の格・数"
-      },
-      {
-        "form": "Blicke",
         "type": "名詞の格・数"
       }
     ]
@@ -19050,12 +19046,6 @@
     "original": "bleichen",
     "canonical": "bleich",
     "type": "形容詞・副詞の変化"
-  },
-  "blicke": {
-    "id": "term-blick",
-    "original": "Blicke",
-    "canonical": "Blick",
-    "type": "名詞の格・数"
   },
   "blitze": {
     "id": "term-blitz",
