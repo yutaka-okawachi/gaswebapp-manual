@@ -83,7 +83,7 @@
   {"__exampleOrder":1305,"de":"keine Betonung","de_normalized":"keine betonung","ja":"アクセントなしで","data":"M-7-2-111-pau&"},
   {"__exampleOrder":1313,"de":"Kl. Fl. nimmt Fl.","de_normalized":"kl. fl. nimmt fl.","ja":"ピッコロはフルートに持ち替える","data":"M-102-5-71-pic&"},
   {"__exampleOrder":1319,"de":"Klarinette 3 abwechselnd mit Bassklarinette","de_normalized":"klarinette 3 abwechselnd mit bassklarinette","ja":"3rdクラリネットはバスクラリネットと持ち替え","data":"M-5-2-0-cl&"},
-  {"__exampleOrder":1340,"de":"kräftig gestoßen","de_normalized":"kraeftig gestossen","ja":"力強いアーティキュレーションで","data":"M-7-5-136-v1&"},
+  {"__exampleOrder":1340,"de":"kräftig gestoßen","de_normalized":"kraeftig gestossen","ja":"力強く音を歯切れよく区切って","data":"M-7-5-136-v1&"},
   {"__exampleOrder":1349,"de":"Kurze Halte!","de_normalized":"kurze halte!","ja":"短い休止！","data":"M-2-3-2-dir&M-2-3-4-dir&"},
   {"__exampleOrder":1359,"de":"lang hallend","de_normalized":"lang hallend","ja":"長く響かせて","data":"M-3-4-37-pos&"},
   {"__exampleOrder":1370,"de":"Langsam (𝅘𝅥 = wie früher 𝅗𝅥)","de_normalized":"langsam (𝅘𝅥 = wie frueher 𝅗𝅥)","ja":"ゆっくりと（四分音符は前の二分音符の長さで）","data":"M-b2-t2-199-all&"},
