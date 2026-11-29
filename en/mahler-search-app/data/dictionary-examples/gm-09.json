@@ -83,7 +83,7 @@
   {"__exampleOrder":1305,"de":"keine Betonung","de_normalized":"keine betonung","ja":"Without accents.","en":"Without accents.","data":"M-7-2-111-pau&"},
   {"__exampleOrder":1313,"de":"Kl. Fl. nimmt Fl.","de_normalized":"kl. fl. nimmt fl.","ja":"The piccolo player switches to flute.","en":"The piccolo player switches to flute.","data":"M-102-5-71-pic&"},
   {"__exampleOrder":1319,"de":"Klarinette 3 abwechselnd mit Bassklarinette","de_normalized":"klarinette 3 abwechselnd mit bassklarinette","ja":"The 3rd clarinet player alternates between clarinet and bass clarinet.","en":"The 3rd clarinet player alternates between clarinet and bass clarinet.","data":"M-5-2-0-cl&"},
-  {"__exampleOrder":1340,"de":"kräftig gestoßen","de_normalized":"kraeftig gestossen","ja":"With strong articulation.","en":"With strong articulation.","data":"M-7-5-136-v1&"},
+  {"__exampleOrder":1340,"de":"kräftig gestoßen","de_normalized":"kraeftig gestossen","ja":"With strong, crisply detached articulation.","en":"With strong, crisply detached articulation.","data":"M-7-5-136-v1&"},
   {"__exampleOrder":1349,"de":"Kurze Halte!","de_normalized":"kurze halte!","ja":"Brief pauses!","en":"Brief pauses!","data":"M-2-3-2-dir&M-2-3-4-dir&"},
   {"__exampleOrder":1359,"de":"lang hallend","de_normalized":"lang hallend","ja":"Let the sound resonate for a long time.","en":"Let the sound resonate for a long time.","data":"M-3-4-37-pos&"},
   {"__exampleOrder":1370,"de":"Langsam (𝅘𝅥 = wie früher 𝅗𝅥)","de_normalized":"langsam (𝅘𝅥 = wie frueher 𝅗𝅥)","ja":"Slowly (a quarter note has the duration of the earlier half note).","en":"Slowly (a quarter note has the duration of the earlier half note).","data":"M-b2-t2-199-all&"},

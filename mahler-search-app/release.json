@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "d8a8b393347504ff064e7af440386cceb9e3a4e6c9de13438d447bc6a4accfc1",
+  "releaseId": "6c2a763e53d3f552fa39cce810dc95038f2df1456235c4660c996dcc1980a58f",
   "hashes": {
     "en/index.html": "3695d9f8713bf1e5dfb0e96c36e1460318863b57e957536f4b34d30ecfa00d4f",
     "en/license.html": "2411ac7db280c16293c469ac61db076e8f4bf7bf158b0be9788edd5670a7da0e",
@@ -19,7 +19,7 @@
     "en/mahler-search-app/data/dictionary-examples/gm-06.json": "8890ee0e03837e6bd8d83140e92a2744d0f6ef632c6e5942542fd0394dd1e75f",
     "en/mahler-search-app/data/dictionary-examples/gm-07.json": "c978f31b8c4182f36da49053708b70eb6597dd370bd66242b4f93d7f69190bc0",
     "en/mahler-search-app/data/dictionary-examples/gm-08.json": "5b9e3934b2a02c7017a7644d68216b0f2d885bd526aca6b3385d98f7bcb94047",
-    "en/mahler-search-app/data/dictionary-examples/gm-09.json": "97bb67c8daafa607476f451c6100f402e1ebda04b6685034b913c9b1a701042d",
+    "en/mahler-search-app/data/dictionary-examples/gm-09.json": "3f34d21d445353bd9fb0491ed29f46b251b89ae0f8e69c958fb7655817a96bdd",
     "en/mahler-search-app/data/dictionary-examples/gm-10.json": "6b791f6b4f4f094e01546c188da63b2c641ccf9aceddf4621a0d56a1b7d91a9f",
     "en/mahler-search-app/data/dictionary-examples/gm-11.json": "2faa03a1fa1c4463ebb32d3ac64c7490eb3a63fede36dcb34205db2dc97861f7",
     "en/mahler-search-app/data/dictionary-examples/gm-12.json": "81ad55262ba81e01f99066d69bc536b3a912bba28a2a6cc604ea86e754909a20",
@@ -58,7 +58,7 @@
     "en/mahler-search-app/data/dictionary-examples/rw-13.json": "cc4825e46ac97c3989add80851def3316ae0e63fff68cb7f3b900fbaadc4f126",
     "en/mahler-search-app/data/dictionary-examples/rw-14.json": "944db73fabd39d3bdf0ce8ef4677be3d74eac4e98af1fa6af56c51f2c0de67f7",
     "en/mahler-search-app/data/dictionary-examples/rw-15.json": "dff65d30eed83fa94e48369760427171f062b263b858f7ac566cdb281970136e",
-    "en/mahler-search-app/data/mahler.json": "238c5e32f4eb0cc65580326742a56a822a1c2d51c7f17d1ab067094993a761aa",
+    "en/mahler-search-app/data/mahler.json": "bf0eab254512c619681e01a6fa7c7e5c84c0b3b7279bbe75c0885ef223d73cb3",
     "en/mahler-search-app/data/richard_strauss.json": "bfd66f8f380f6475e5d5c828a0be081005b37834df312438812105569ac1ff44",
     "en/mahler-search-app/data/richard_wagner.json": "e793861117fe85200fd74e5ff044e73065a130f1f48916fbf6652a469befedc5",
     "en/mahler-search-app/data/rs_scenes.json": "a068d3d826ef4fc1fcb0932ccbd2739135b0192dc4a715d1a41446c3e8c2f0a8",
@@ -91,7 +91,7 @@
     "mahler-search-app/css/common_terms.css": "30f34aafa29c8c7f63e805717d26e03e438c61e9d71598094ec6032ad0eee666",
     "mahler-search-app/css/style.css": "b91d1b5764cc3031156a75e7456faeb351eb92f4a28f01981f9a9aaa242392c8",
     "mahler-search-app/data/abbr_list.json": "084237801872d97357d7d03da592c32282950c3da06fefd06b0ae06019974d17",
-    "mahler-search-app/data/dic_notes.json": "0f001bcd2b980b968021da86c4ec04789c7f7ef6a66b2b05376374da2b875d27",
+    "mahler-search-app/data/dic_notes.json": "fa756015a5e5a91d27440e7d328ea67c6c1f57be492bf283f7221154c560d03f",
     "mahler-search-app/data/dic_terms_index.json": "c9466cd6428bd9f108867144a75be01e335316dee357ddbab6337950ff368286",
     "mahler-search-app/data/dictionary-examples/gm-00.json": "e8d9a547537cbd011fa2fd1e509c684f1debde5081502799c94dce31d56ba457",
     "mahler-search-app/data/dictionary-examples/gm-01.json": "610275159e9763d650438b1dcace99833dcfecc47850c48bfc080208f411e080",
@@ -147,7 +147,7 @@
     "mahler-search-app/data/rs_scenes.json": "a980504cc562139eefd611ba0ec3def24861fb1eac6c31c9dcc56c5a9b5138ff",
     "mahler-search-app/data/rw_scenes.json": "cc72ce69726c9fe69c9b25d082956e93c61cf976a72e2d8f71ddcc4d42493ae4",
     "mahler-search-app/data/whom_list.json": "5dad18742dee5e56caf15f90f80cd754da59ce8aa204f4d389d4ad0260051e4b",
-    "mahler-search-app/dic.html": "82c9cbe2068565c932492210da53c91098ff1bcd79793a9512ebd654ae93266b",
+    "mahler-search-app/dic.html": "23668cbba9c98befd6ef9e5fec7099fd7a85affcc21ea3e18ee3b034442793e4",
     "mahler-search-app/home.html": "0f5bdff34c68ffe6ab6d7aa0fe2d580f4af1f2e5c124a57dfa9f25dcc55c033a",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-10-0.png": "3fb8ce0618c0011df245ea89f4f16dda033dee8b5c50ca3041a551acad31f305",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-101-0.png": "c6a11e3af738dce9767ee6dd438705683910de0c3550e7dc5aa200b28999ef9f",
@@ -249,6 +249,6 @@
     "mahler-search-app/terms_search.html": "0c0033b62445df850a0021e021ebb5c86d2cc8e6d2bf2f8255844b7d9143b0ac",
     "privacy.html": "5551fd00320eb731d275835128b0b07e9a818dc70327febccacb83da8835645a",
     "robots.txt": "f8e564433b1070c88c346790607f4e5be1e23bb9e605359e0347f3c87855183f",
-    "sitemap.xml": "252a4c32ef2b49e625326eb796c1e594519ce22354f26b1ba4d61876291df71d"
+    "sitemap.xml": "f967ea91a735a0a3988f9cbf286a7099e3153ef52b21862af9f2713aed14e42c"
   }
 }
