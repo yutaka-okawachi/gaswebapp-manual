@@ -91,7 +91,10 @@ function directMaintenanceSelectedEntry() {
 }
 function directMaintenanceEntry_(term,s) {
   term=directMaintenanceTerm_(term);
-  const rows=s.notes.filter(r=>normalizeObservedTerm(r.values.de)===normalizeObservedTerm(term));
+  // The editor must prefer the actual Notes spelling, not a shared search key.
+  const exact=s.notes.filter(r=>r.values.de.normalize('NFC').trim()===term);
+  const key=normalizeObservedTerm(term);
+  const rows=exact.length ? exact : s.notes.filter(r=>normalizeObservedTerm(r.values.de)===key);
   if(rows.length!==1) throw new Error('編集するNotes見出しを一つ指定してください．');
   const r=rows[0];return {term:r.values.de,de:r.values.de,source:r.values.source,ja:r.values.ja,en:r.values.en,signature:rowCompletionHash_(r.values),row:r.number};
 }

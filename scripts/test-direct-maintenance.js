@@ -16,6 +16,32 @@ test('Grosser -> groß registers once and merges checked source',()=>{const h=fi
 test('different parent and phrase parent rejected without writing',()=>{const h=fixture();assert.throws(()=>h.c.directMaintenanceAliasPreview('Grosser','mit grossem Pathos','INFLECTION'));h.rows.push(['anders','Grosser','','対象','対象','']);assert.throws(()=>h.c.directMaintenanceAliasPreview('Grosser','groß','INFLECTION'),/別見出し/);assert.equal(h.writes,0);});
 test('changed source requires refreshed preview',()=>{const h=fixture(),p=h.c.directMaintenanceAliasPreview('Grosser','groß','INFLECTION');h.notes[0].values.source='[RS: Oper]';assert.throws(()=>h.c.directMaintenanceAliasSave('Grosser','groß','INFLECTION',p.signature),/表示後/);assert.equal(h.writes,0);});
 test('registered Notes is returned without API and self mapping is blocked',()=>{const h=fixture();assert.equal(h.c.directMaintenanceInspect('groß').notes.length,1);assert.throws(()=>h.c.directMaintenanceAliasPreview('gross','groß','INFLECTION'),/同じ形/);assert.equal(h.writes,0);});
+test('selected Notes rows with ss and ß open independently and save only the exact headword',()=>{
+ const h=fixture(),book=h.c.rowCompletionBook_(),sheet=book.getSheetByName('Notes');
+ h.notes.push({number:453,values:{de:'gestossen',ja:'ss JA',en:'ss EN',source:'[GM]'}},
+   {number:454,values:{de:'gestoßen',ja:'ß JA',en:'ß EN',source:'[GM]'}});
+ let row=454;
+ sheet.getName=()=> 'Notes';
+ sheet.getSheetId=()=>1;
+ book.getActiveSheet=()=>sheet;
+ book.getActiveRange=()=>({getSheet:()=>sheet,getNumRows:()=>1,getRow:()=>row});
+ h.c.rowCompletionRead_=(_,r)=>h.notes.find(n=>n.number===r);
+ h.c.rowCompletionBlank_=()=>false;
+ h.c.namedSheetColumns_=()=>({positions:[0,1]});
+ sheet.getRange=(r,c)=>({getFormula:()=>'',canEdit:()=>true,isPartOfMerge:()=>false,getRichTextValue:()=>null,
+   setRichTextValue:v=>{h.notes.find(n=>n.number===r).values[c===1?'ja':'en']=v.getText();}});
+ const eszett=h.c.directMaintenanceSelectedEntry();
+ assert.equal(eszett.row,454);
+ row=453;
+ assert.equal(h.c.directMaintenanceSelectedEntry().row,453);
+ assert.throws(()=>h.c.directMaintenanceEntry('GESTOSSEN'),/見出しを一つ/);
+ assert.throws(()=>h.c.directMaintenanceEdit('gestossen',eszett.signature,{ja:'Wrong',en:'Wrong'}),/表示後/);
+ assert.equal(h.c.directMaintenanceEdit(eszett.de,eszett.signature,{ja:'New JA',en:'New EN'}).row,454);
+ assert.equal(h.notes[2].values.ja,'ss JA');
+ assert.equal(h.notes[2].values.en,'ss EN');
+ assert.equal(h.notes[3].values.ja,'New JA');
+ assert.equal(h.notes[3].values.en,'New EN');
+});
 test('invalid input and missing API key are explicit, not silently swallowed',()=>{const h=fixture();assert.throws(()=>h.c.directMaintenanceInspect('=bad'));assert.throws(()=>h.c.directMaintenanceAdvice('Grosser'),/APIキー/);});
 test('existing text edit survives sheet sorting and rejects a changed body',()=>{
  const h=fixture();h.notes[0].values.ja='old JA';h.notes[0].values.en='old EN';
