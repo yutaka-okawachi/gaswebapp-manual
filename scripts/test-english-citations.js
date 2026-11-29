@@ -17,6 +17,17 @@ for(const input of [breadth,'<p>'+breadth+'</p>']){
  assert.equal(locale.localizeHtml(input,missing),input);assert.equal(missing.size,0);
 }
 assert.equal(browser.localizeText(breadth,undefined,true),breadth);
+// vor sich explains a Japanese translation choice and quotes the exact bilingual pair.
+const vorSich='In Japanese, both expressions are often rendered as 「独り言のように」 (“as if talking to oneself”), which can blur the distinction.';
+const vorSichMissing=new Set();
+assert.equal(englishValue(vorSich,vorSichMissing),vorSich);
+assert.equal(vorSichMissing.size,0);
+assert.equal(browser.localizeText(vorSich,undefined,true),vorSich);
+for(const invalid of ['「独り言のように」','「独り言のように」 (“silently”)',vorSich+' 未翻訳の本文。']){
+ const missing=new Set();
+ assert.equal(englishValue(invalid,missing),'English text is not yet available for this note.');
+ assert.equal(missing.size,1);
+}
 for(const input of ['「幅広く」','「ゆったりと」','「幅広く」 (“unhurriedly”)','「ゆったりと」 (“broadly”)',breadth+' 未翻訳の説明。','「これは翻訳されていない日本語本文です。」 (a)','“a” (これは翻訳されていない日本語本文です。)','Return to “未翻訳の日本語本文\n改行を含む”','これは未翻訳の本文です。','English introduction followed by 未翻訳の本文。','「未訳」','「未訳」 (日本語の説明)','「未訳」 (123)','The translation is “quietly” (未知の訳語).','The approved translation is “静かに” (“quietly”), but 未訳の本文 remains.']){
  for(const allow of [false,true]){const missing=new Set();assert.equal(locale.localizeText(input,missing,allow),'English text is not yet available for this note.');assert.equal(missing.size,1);assert.equal(browser.localizeText(input,undefined,allow),'English text is not yet available for this note.');}
  const missing=new Set();englishValue(input,missing);assert(missing.size>0,'Publication must still reject unreviewed Japanese');

@@ -875,6 +875,7 @@
     ]
   },
   "ausklang": "term-ausklang",
+  "ausklingen": "term-ausklingen",
   "auslaufen": "term-auslaufen",
   "ausschlagen": "term-ausschlagen",
   "aussen": "term-aussen",
@@ -2286,6 +2287,7 @@
       }
     ]
   },
+  "diskret": "term-diskret",
   "dito": "term-dito",
   "doch": "term-doch",
   "don-quixote-der-ritter-von-der-traurigen-gestalt": {
@@ -3730,6 +3732,7 @@
       }
     ]
   },
+  "flageolett": "term-flageolett",
   "flaeschchen": "term-flaeschchen",
   "flebile": "term-flebile",
   "fliessend": {
@@ -4795,6 +4798,7 @@
     ]
   },
   "gesangsperiode": "term-gesangsperiode",
+  "gesangvoll": "term-gesangvoll",
   "gesaettigten": {
     "id": "term-gesaettigten",
     "exampleVariants": [
@@ -4950,6 +4954,7 @@
       }
     ]
   },
+  "gestopft": "term-gestopft",
   "gestossen": {
     "id": "term-gestossen",
     "exampleVariants": [
