@@ -155,7 +155,7 @@ const SCORE_METADATA = {
     },
     "guntram": {
         "title": "グントラム (Guntram)",
-        "workNo": "Op. 25 / TrV 160",
+        "workNo": "Op. 25 / TrV 168",
         "publisher": "Adolph Fürstner",
         "plate": "A. 9027 F.",
         "edition": "Full Score.",
