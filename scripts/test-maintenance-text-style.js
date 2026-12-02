@@ -33,6 +33,22 @@ for(const [tab,handler]of [['GM','rowCompletionGm_'],['RW','rowCompletionRw_'],[
   else if(tab==='GM'){assert.equal(input.domain_context.task,'gm_performance_translation');assert.equal(input.domain_context.location,r.snapshot.values.data);}
   else{assert.equal(input.domain_context.tab,tab);assert.equal(input.domain_context.work,'work');assert.equal(input.domain_context.approved_whom_en,'Approved recipient');}
 });
+test('daily-maintenance new Notes request carries the editorial rules without changing completion or request shape',()=>{
+  const r={...row('Notes',{de:'offen'}),targets:['ja','en']}, context=c.rowCompletionNotes_(adoptedBook('Notes'),r);
+  const normal=c.rowCompletionRequest_({tab:'Notes'},r,'synthetic-model',context);
+  const direct=c.rowCompletionRequest_({tab:'Notes',directNotesDraft:true},r,'synthetic-model',context);
+  const normalInput=JSON.parse(normal.input), directInput=JSON.parse(direct.input);
+  const examples=['「offen」','“offen”','GM では Viertel を扱う．','「offen」の指示','「使用楽譜」','印刷 p. 17／pdf通算 p. 15','printed p. 17 / PDF p. 15','MarkdownやHTML','採用済み訳例','GM の用例','自筆譜・歴史資料','英語の本文は Mahler','出典見出しの [GM] は両言語でそのまま使う','《SYMPHONIE I》','別版のpdfに使用楽譜側の版名を付けない'];
+  for(const example of examples){
+    assert(directInput.format_rules.some(rule=>rule.includes(example)),example);
+    assert(!normalInput.format_rules.some(rule=>rule.includes(example)),example);
+  }
+  assert.deepEqual(directInput.format_rules.slice(0,normalInput.format_rules.length),normalInput.format_rules);
+  delete directInput.format_rules;delete normalInput.format_rules;
+  assert.deepEqual(directInput,normalInput);
+  assert.deepEqual(direct.text,normal.text);
+  assert.equal(direct.store,false);
+});
 test('Notes catalogue examples are safe adopted first-paragraph excerpts',()=>{
   const examples=c.maintenanceStyleExamples_(adoptedBook('Notes'),'Notes',1000,'catalogue');assert.equal(examples[0].de,'AV');assert(examples[0].excerpt);assert(!/【英】|Italian:/.test(examples[0].ja+examples[0].en));
 });
