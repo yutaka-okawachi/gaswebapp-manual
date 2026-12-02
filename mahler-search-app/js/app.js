@@ -1146,7 +1146,7 @@ function normalizeDictionaryScoreReferences(value) {
     const ja=/^\s*（参照譜[：:]\s*(.+)）\s*$/.exec(lines[i]);
     const en=/^\s*\(Reference score:\s*(.+)\)\s*$/i.exec(lines[i]);
     if(!ja&&!en)continue;
-    const spec=(ja||en)[1],parts=/^(.*)[：:]\s*((?:印刷|printed\s+p\.)\s*\d+[^]*)$/i.exec(spec);
+    const spec=(ja||en)[1],parts=/^(.*)[：:]\s*((?:印刷(?:\s*p\.)?|printed\s+p\.)\s*\d+[^]*)$/i.exec(spec);
     if(!parts||spec.includes(']('))continue;
     const work=parts[1].trim(),printed=parts[2].replace(/[.。．]\s*$/,'').trim(),key=identity(work);
     if(key.length<8)continue;
@@ -1158,16 +1158,17 @@ function normalizeDictionaryScoreReferences(value) {
       if(!link||!isSafeDictionaryReferenceUrl(link[2]))continue;
       const page=/#page=([1-9][0-9]*)$/.exec(link[2]),label=/^(.*?)[：:]\s*(.*)$/.exec(link[1]);
       if(!page||!label||identity(label[1])!==key)continue;
-      const displayed=/(?:PDF\s*(?:p\.\s*)?)([0-9]+)/i.exec(link[1]);
+      const displayed=/(?:PDF\s*(?:通算\s*)?(?:p\.\s*)?)([0-9]+)/i.exec(link[1]);
       if(displayed&&displayed[1]!==page[1])continue;
-      const already=/(?:PDF\s*(?:p\.\s*)?)([0-9]+)/i.exec(printed);
+      const already=/(?:PDF\s*(?:通算\s*)?(?:p\.\s*)?)([0-9]+)/i.exec(printed);
       if(already&&already[1]!==page[1])continue;
-      const printedNumber=/^(?:印刷|printed\s+p\.)\s*([0-9]+)/i.exec(printed)?.[1];
-      const labelPrinted=/(?:印刷|printed\s+p\.)\s*([0-9]+)/i.exec(label[2])?.[1];
+      const printedNumber=/^(?:印刷(?:\s*p\.)?|printed\s+p\.)\s*([0-9]+)/i.exec(printed)?.[1];
+      const labelPrinted=/(?:印刷(?:\s*p\.)?|printed\s+p\.)\s*([0-9]+)/i.exec(label[2])?.[1];
       const verifiedNowak=/\/IMSLP563860-PMLP10607-B_5_Nowak_IMSLP\.pdf#page=[0-9]+$/.test(link[2]);
       if(labelPrinted ? labelPrinted!==printedNumber : !verifiedNowak||Number(printedNumber)+2!==Number(page[1]))continue;
-      const detail=label[2].replace(/[（(]\s*PDF\s*(?:p\.\s*)?[0-9]+\s*(?:頁)?\s*[）)]/i,'').trim();
-      const pages=already?printed:printed+(ja?'／PDF'+page[1]+'頁':' / PDF p. '+page[1]);
+      const detail=label[2].replace(/[（(]\s*PDF\s*(?:通算\s*)?(?:p\.\s*)?[0-9]+\s*(?:頁)?\s*[）)]/i,'').trim();
+      const jaPdf=/pdf通算\s*p\./i.test(link[1])?'／pdf通算 p. '+page[1]:'／PDF'+page[1]+'頁';
+      const pages=already?printed:printed+(ja?jaPdf:' / PDF p. '+page[1]);
       const caption=ja?'（参照譜：'+work+'：'+pages+(detail?'，'+detail:'')+'）':'(Reference score: '+work+': '+pages+(detail?'; '+detail:'')+'.)';
       candidates.push({index:j,markdown:'['+caption+']('+link[2]+')'});
     }
