@@ -3,7 +3,7 @@
     "Oper": "guntram",
     "Aufzug": 1,
     "Szene": "vorspiel",
-    "日本語": "Act 1, Scene vorspiel",
+    "日本語": "Act 1 Prelude",
     "作品名": "Guntram, Op.25 (1888-93, revised 1934–39)"
   },
   {
@@ -31,7 +31,7 @@
     "Oper": "guntram",
     "Aufzug": 2,
     "Szene": "vorspiel",
-    "日本語": "Act 2, Scene vorspiel",
+    "日本語": "Act 2 Prelude",
     "作品名": "Guntram, Op.25 (1888-93, revised 1934–39)"
   },
   {
@@ -59,7 +59,7 @@
     "Oper": "guntram",
     "Aufzug": 3,
     "Szene": "vorspiel",
-    "日本語": "Act 3, Scene vorspiel",
+    "日本語": "Act 3 Prelude",
     "作品名": "Guntram, Op.25 (1888-93, revised 1934–39)"
   },
   {
@@ -94,7 +94,7 @@
     "Oper": "feuersnot",
     "Aufzug": "",
     "Szene": "",
-    "日本語": "",
+    "日本語": "Entire work",
     "作品名": "Feuersnot, Op.50 (1900-01)"
   },
   {
@@ -129,7 +129,7 @@
     "Oper": "elektra",
     "Aufzug": "",
     "Szene": "",
-    "日本語": "",
+    "日本語": "Entire work",
     "作品名": "Elektra,  Op.58 (1906-08)"
   },
   {
@@ -157,14 +157,14 @@
     "Oper": "ariadne",
     "Aufzug": "",
     "Szene": "Vorspiel",
-    "日本語": "Scene Vorspiel",
+    "日本語": "Prologue",
     "作品名": "Ariadne auf Naxos, Op.60 (1912, revised 1916)"
   },
   {
     "Oper": "ariadne",
     "Aufzug": "Oper",
     "Szene": "",
-    "日本語": "Act Oper",
+    "日本語": "Opera",
     "作品名": "Ariadne auf Naxos, Op.60 (1912, revised 1916)"
   },
   {
@@ -346,7 +346,7 @@
     "Oper": "helena",
     "Aufzug": "einleitung",
     "Szene": "",
-    "日本語": "Act einleitung",
+    "日本語": "Introduction",
     "作品名": "Die ägyptische Helena, Op.75 (1924-27)"
   },
   {
@@ -381,7 +381,7 @@
     "Oper": "helena",
     "Aufzug": 1,
     "Szene": "finale",
-    "日本語": "Act 1, Scene finale",
+    "日本語": "Act 1 Finale",
     "作品名": "Die ägyptische Helena, Op.75 (1924-27)"
   },
   {
@@ -437,14 +437,14 @@
     "Oper": "schweigsame",
     "Aufzug": 1,
     "Szene": 4,
-    "日本語": "Act 1, Scene 4",
+    "日本語": "Act 1, Final Scene",
     "作品名": "Die schweigsame Frau, Op.80 (1932-35)"
   },
   {
     "Oper": "schweigsame",
     "Aufzug": 1,
     "Szene": "finale",
-    "日本語": "Act 1, Scene finale",
+    "日本語": "Act 1 Finale",
     "作品名": "Die schweigsame Frau, Op.80 (1932-35)"
   },
   {
@@ -535,7 +535,7 @@
     "Oper": "schweigsame",
     "Aufzug": 3,
     "Szene": "einleitung",
-    "日本語": "Act 3, Scene einleitung",
+    "日本語": "Act 3 Introduction",
     "作品名": "Die schweigsame Frau, Op.80 (1932-35)"
   },
   {
@@ -605,28 +605,28 @@
     "Oper": "schweigsame",
     "Aufzug": 3,
     "Szene": "finale",
-    "日本語": "Act 3, Scene finale",
+    "日本語": "Act 3 Finale",
     "作品名": "Die schweigsame Frau, Op.80 (1932-35)"
   },
   {
     "Oper": "schweigsame",
     "Aufzug": 3,
     "Szene": 10,
-    "日本語": "Act 3, Scene 10",
+    "日本語": "Act 3, Final Scene",
     "作品名": "Die schweigsame Frau, Op.80 (1932-35)"
   },
   {
     "Oper": "tag",
     "Aufzug": 1,
     "Szene": "",
-    "日本語": "Act 1",
+    "日本語": "Entire work",
     "作品名": "Friedenstag, Op.81 (1935-36)"
   },
   {
     "Oper": "daphne",
     "Aufzug": 1,
     "Szene": "",
-    "日本語": "Act 1",
+    "日本語": "Entire work",
     "作品名": "Daphne, Op.82 (1936-37)"
   },
   {
@@ -654,7 +654,7 @@
     "Oper": "cap",
     "Aufzug": "",
     "Szene": "einleitung",
-    "日本語": "Scene einleitung",
+    "日本語": "Introduction",
     "作品名": "Capriccio, Op.85 (1940-41)"
   },
   {

@@ -22,6 +22,10 @@ GMの検索結果の楽譜案内とRW・RSの検索条件欄は，表示時に�
 
 RW・RSの指示対象は、日英ともオーケストラ、舞台指示の順に上部へまとめ、登場人物との間に区切り線を表示します。英語版の項目名は `Orchestra`・`Stage directions` です。Mottlの注記は `scripts/english-phrases.json` で `Includes directions by Felix Mottl.` に訳し、日本語版と同じ作品・位置に表示します。
 
+RW・RSの英語版の幕・場面表示は、同一取得の `rw_scenes.json`・`rs_scenes.json` にある日本語場面名を `scripts/english-scene-titles.js` で変換します。作品・幕・場面の組合せで照合し、`Prologue`・`Opera`・`Prelude`・`Introduction`・`Finale`・`Final Scene`・`Appendix`・`Entire work` 等を区別します。通常検索・場面選択・辞書の実例には同じ表示名を使い、識別子・頁・原文・訳文・楽譜情報や日本語版は変更しません。英語の場面一覧の表示用キー `日本語` は既存の利用側との互換性のため維持します。
+
+新しい未対応の日本語場面名・幕構成にないキーは、生成レポートの `warnings` で確認します。未確認の特殊区分に `Act` / `Scene` を機械的に付けず、`Section title unavailable` と表示します。幕構成に未登録の既存RW `tristan / 2 / Einleitung` は `Act 2 Introduction` と表示し警告を残します。元の幕構成シートを確認して修正する場合は別作業とし、英語生成からシートを変更しません。回帰検査は `node scripts/test-english-scene-titles.js`、全検査は `./sync-data.ps1 -Mode Check`（PowerShell）です。公開JSON・実例・release manifest は通常の同期で再生成します。
+
 Auto・Data・Allは保留公開の確認成功後も最新シート取得へ続行します。Verify・Siteは取得を伴わない再開の意味を維持します。工程・検査ごとの安全な時間記録を追加しており、全ローカル検査・同一取得の日英照合・語形対応・補助データ・公開実体検証は省略しません。実行手順と記録項目は[日常保守](DEVELOPER_GUIDE.md)を参照してください。
 
 ## Notesの編集とシート正本

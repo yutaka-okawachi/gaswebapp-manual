@@ -2,6 +2,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const locale=require('./english-locale');
 const {validateGmOriginals}=require('./gm-original-validation');
+const {createSceneTitles}=require('./english-scene-titles');
 const {scoreExampleSearchText}=require('../src/dictionary_notation');
 const normalize=s=>scoreExampleSearchText(s||'').toLowerCase().replaceAll('ä','ae').replaceAll('ö','oe').replaceAll('ü','ue').replaceAll('ß','ss').trim();
 function englishValue(value,missing){return String(value||'').trim()?locale.localizeHtml(String(value),missing):'English translation is not yet available.';}
@@ -11,6 +12,8 @@ function buildEnglishSite(root,source,options={}){
  const context=vm.createContext({console});for(const f of ['dictionary_notation','dictionary_example_shards','generate_dic_html'])vm.runInContext(fs.readFileSync(path.join(root,'src',f+'.js'),'utf8'),context);
  const base={GM:data('mahler'),RW:data('richard_wagner'),RS:data('richard_strauss')};
  const warnings=validateGmOriginals(source.tabs.GM||[]);
+ const sceneRows={RW:data('rw_scenes'),RS:data('rs_scenes')};
+ const sceneTitles=Object.fromEntries(Object.entries(sceneRows).map(([tab,rows])=>[tab,createSceneTitles(rows,tab,warnings)]));
  const stats={},converted={};
  for(const tab of ['GM','RW','RS','Notes']){
   const rows=source.tabs[tab];if(!Array.isArray(rows)||!rows.length)throw Error('Missing full source: '+tab);
@@ -28,7 +31,7 @@ function buildEnglishSite(root,source,options={}){
     const hasSourceTarget=String(row.whom||'').trim()!=='';
     if(!String(row.whom_en||'').trim()){if(hasSourceTarget)stats[tab].missingTargetEnglish++;else stats[tab].blankTargetRows++;}
     const target=String(row.whom_en||'').trim()?locale.localizeText(row.whom_en,missing):hasSourceTarget?'Target translation unavailable':'';
-    const scene=[row.Aufzug?'Act '+row.Aufzug:'',row.Szene?'Scene '+row.Szene:''].filter(Boolean).join(', ');
+    const scene=sceneTitles[tab](row);
     converted[tab].push({Oper:row.Oper,Aufzug:row.Aufzug,Szene:row.Szene,page:row.page,whom:target,whom_en:target,de:row.de,de_normalized:normalize(row.de),ja:text,en:text,'楽譜情報':locale.localizeText(scoreMap.get(String(row.Oper))||'',missing),'場面タイトル':scene});
    }
   }
@@ -40,7 +43,7 @@ function buildEnglishSite(root,source,options={}){
  const html=context.generateDicHtml(converted.Notes,data('abbr_list'),examples.queryIndex,mappings,{language:'en'}),index=context.generateDicTermsIndex(converted.Notes,mappings);
  const targets={};for(const row of converted.RW.concat(converted.RS)){const key=String(row.Oper).toLowerCase().trim();(targets[key]||=[]).push(...String(row.whom).split(/[,、;\n]/).map(value=>value.trim()).filter(Boolean));}for(const key of Object.keys(targets))targets[key]=[...new Set(targets[key])].sort();
  const files={...examples.files,'mahler-search-app/data/mahler.json':converted.GM,'mahler-search-app/data/richard_wagner.json':converted.RW,'mahler-search-app/data/richard_strauss.json':converted.RS,'mahler-search-app/data/dic_notes.json':converted.Notes,'mahler-search-app/data/dic_terms_index.json':index,'mahler-search-app/data/whom_list.json':targets,'mahler-search-app/dic.html':html};
- for(const name of ['rw_scenes','rs_scenes'])files['mahler-search-app/data/'+name+'.json']=data(name).map(row=>({Oper:row.Oper,Aufzug:row.Aufzug,Szene:row.Szene,'日本語':[row.Aufzug?'Act '+row.Aufzug:'',row.Szene?'Scene '+row.Szene:''].filter(Boolean).join(', '),...(Object.hasOwn(row,'作品名')?{'作品名':row['作品名']}:{})}));
+ for(const tab of ['RW','RS'])files['mahler-search-app/data/'+tab.toLowerCase()+'_scenes.json']=sceneRows[tab].map(row=>({Oper:row.Oper,Aufzug:row.Aufzug,Szene:row.Szene,'日本語':sceneTitles[tab](row),...(Object.hasOwn(row,'作品名')?{'作品名':row['作品名']}:{})}));
  return {files,stats,missing,warnings,exampleQueryIndex:examples.queryIndex,mappingRows:mappings,readAt:source.readAt,sourceHash:source.hash,mappings: mappings.length,localizeHtml:html=>locale.localizeHtml(html,missing)};
 }
 function assertEnglishReleaseGate(options={}){if(options.publishEnglish!==true||options.englishReleaseApproved!==true)throw Error('English public release is disabled; local preview only.');}
