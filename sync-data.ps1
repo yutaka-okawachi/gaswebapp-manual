@@ -1,6 +1,6 @@
 ﻿param(
     [string]$message = "自動同期アップデート",
-    [ValidateSet('Auto', 'Data', 'Site', 'All', 'Check', 'Verify', 'Recover')]
+    [ValidateSet('Auto', 'Data', 'DataOnly', 'Site', 'All', 'Check', 'Verify', 'Recover')]
     [string]$Mode = 'Auto',
     [switch]$AllowDataRemoval,
     [switch]$ApplyRecovery,

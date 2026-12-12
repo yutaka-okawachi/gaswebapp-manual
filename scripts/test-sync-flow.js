@@ -7,7 +7,7 @@ const core = require('./sync/core');
 const dashboardPolicy = require('./sync/dashboard-policy');
 const source = fs.readFileSync(path.join(__dirname, 'sync/main.js'), 'utf8');
 
-async function scenario({ failCheck = false, failSnapshot = false, failPublish = false, failHeadAt = 0, sourceChanges = false, mode = 'Auto', args = ['--mode', mode], blockResume = false, currentGas = false, blockEnglishResume = false, failGateAt = 0, resumeMode = 'Verify', failResumePublish = false, freshCheckFail = false, freshSnapshotFail = false, resumeMutation = '', pendingDocumentsOnly = false, dashboardRequired = true, configChanged = false, staleDashboard = false, forceDashboard = false, confirm = null, fastForward = null, expectAbort = false, removeLockInVerify = false, failFinalCheck = false, noChange = false, siteChanges = false, failFetch = false, editOnCheck = 0, editAtHead = 0, pulledRuntime = false } = {}) {
+async function scenario({ failCheck = false, failSnapshot = false, failPublish = false, failHeadAt = 0, sourceChanges = false, mode = 'Auto', args = ['--mode', mode], blockResume = false, currentGas = false, blockEnglishResume = false, failGateAt = 0, resumeMode = 'Verify', failResumePublish = false, freshCheckFail = false, freshSnapshotFail = false, resumeMutation = '', pendingDocumentsOnly = false, dashboardRequired = true, configChanged = false, staleDashboard = false, forceDashboard = false, confirm = null, fastForward = null, expectAbort = false, removeLockInVerify = false, dataOnlyAhead = false, liveGasDrift = false, staleReceipt = '', extraArtifact = false, failFinalCheck = false, noChange = false, siteChanges = false, failFetch = false, editOnCheck = 0, editAtHead = 0, pulledRuntime = false } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'gmt-sync-test-'));
     fs.mkdirSync(path.join(directory, 'scripts'));
     fs.writeFileSync(path.join(directory, 'scripts/english-publication.json'), JSON.stringify({schemaVersion:1,publishEnglish:false,englishReleaseApproved:false}));
@@ -26,6 +26,8 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
     let head = 'source-head';
     let changes = sourceChanges ? ['src/synthetic.js'] : siteChanges ? ['README.md', 'index.html'] : [];
     let publishFailure = failPublish;
+    const startingHead = head;
+    let inspectCount = 0;
     let headChecks = 0;
     let resumeBlocked = false;
     let gateChecks = 0;
@@ -53,21 +55,22 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
             './git': {
                 preflight: () => { events.push('preflight'); return changes; },
                 repoSlug: () => 'owner/repo', changed: () => changes,
-                checkRemote: () => { events.push('remote'); return noChange ? head : 'remote-head'; },
+                checkRemote: () => { events.push('remote'); return noChange ? head : mode === 'DataOnly' && !dataOnlyAhead ? startingHead : 'remote-head'; },
                 ...(fastForward ? { fastForwardIfClean: () => { events.push('fast-forward'); return fastForward(); } } : {}),
-                captureCandidate: () => ({ head, files: [...changes] }),
+                captureCandidate: () => ({ head, files: changes.map(file => [file]) }),
                 assertCommitted: commit => {
                     if (head !== commit || changes.length) throw new Error('local edit');
                 },
                 commitChanges: (message, candidate) => {
-                    if (head !== candidate.head || changes.join() !== candidate.files.join()) throw new Error('local edit');
+                    if (head !== candidate.head || changes.join() !== candidate.files.map(([file]) => file).join()) throw new Error('local edit');
                     if (changes.length) { events.push('commit'); head += '-commit'; changes = []; }
                     return head;
                 }
             },
             './gas': {
                 configuration: () => mockSettings, fingerprint: () => 'hash',
-                prepareBuild: () => {}, inspect: async () => ({ sourceHash: currentGas ? 'hash' : 'old' }),
+                prepareBuild: () => { events.push('gas-build'); },
+                inspect: async () => ({ sourceHash: currentGas && (!liveGasDrift || ++inspectCount === 1) ? 'hash' : 'old' }),
                 ensureDeployment: async (settings, state, save) => { events.push('deploy'); state.gasHash = 'hash'; save(); },
                 exportSnapshotForSource: async () => { events.push('snapshot'); if (failFetch) throw new Error('sheet unavailable'); return { sourceHash: 'hash', sheetText }; }
             },
@@ -82,8 +85,8 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
             },
             './artifacts': {
                 expectedPaths: [], previousData: () => ({}),
-                validateSnapshot: snapshot => { events.push('validate'); if (snapshotFailure) throw new Error('bad snapshot'); return { notes: snapshot.sheetText }; },
-                installSnapshot: values => { events.push('install'); installedText.push(values.notes); if (!noChange) changes = [...changes, 'mahler-search-app/data/dic_notes.json']; },
+                validateSnapshot: snapshot => { events.push('validate'); if (snapshotFailure) throw new Error('bad snapshot'); return { notes: snapshot.sheetText, 'mahler-search-app/data/dic_notes.json': snapshot.sheetText }; },
+                installSnapshot: values => { events.push('install'); installedText.push(values.notes); if (!noChange) changes = [...changes, ...(extraArtifact ? ['README.md'] : []), 'mahler-search-app/data/dic_notes.json']; },
                 updateSitemap: () => { if (!noChange && mode === 'Site') changes = ['sitemap.xml']; }, releaseManifest: ({ beforeWrite }) => {
                     beforeWrite('mahler-search-app/release.json', 'fixture manifest');
                     return { releaseId: 'release', hashes: { 'index.html': 'a'.repeat(64) } };
@@ -114,7 +117,22 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
     try {
         let failed = false, failure;
         try { await main(forceDashboard ? [...args, '--verify-dashboard'] : args, confirm ? { confirm } : {}); } catch (error) { failed = true; failure = error; }
-        if (expectAbort) {
+        if (mode === 'DataOnly' && (sourceChanges || dataOnlyAhead || !currentGas || extraArtifact || liveGasDrift)) {
+            assert.ok(failed, 'DataOnly must stop before push');
+            assert.match(failure.message, /DataOnly|固定公開版/);
+            assert.ok(!events.includes('deploy') && !events.includes('gas-build') && !events.includes('push'));
+            if (liveGasDrift) {
+                const state = core.readJson(stateFile);
+                assert.equal(state.pending.dataOnlyGasHash, 'hash');
+                await assert.rejects(() => main(['--mode', 'Verify']), /固定公開版/);
+                assert.ok(core.readJson(stateFile).pending);
+                assert.ok(!events.includes('push'));
+            } else if (extraArtifact) {
+                assert(!events.includes('commit'));
+            } else {
+                assert(!events.includes('snapshot') && !events.includes('commit'));
+            }
+        } else if (expectAbort) {
             assert.ok(failed && /ユーザー確認により同期を中止/.test(failure && failure.message));
             for (const stage of ['tests', 'commit', 'deploy', 'push']) assert.ok(!events.includes(stage), stage);
             assert.ok(!fs.existsSync(path.join(directory, '.sync-state/lock.json')));
@@ -169,6 +187,16 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
                 const f = path.join(directory, '.sync-state/state.json'), receipt = core.readJson(f);
                 receipt.pending.documentsOnly = true; delete receipt.pending.dashboardRequired; core.atomicJson(f, receipt);
             }
+            if (staleReceipt) {
+                const stateBefore = fs.readFileSync(stateFile, 'utf8');
+                if (staleReceipt === 'files') changes = ['README.md'];
+                if (staleReceipt === 'head') head += '-user-change';
+                await assert.rejects(() => main(['--mode', resumeMode]), /公開記録.*保持/);
+                assert.equal(fs.readFileSync(stateFile, 'utf8'), stateBefore, 'Refusal must leave the receipt byte-identical');
+                assert(!events.slice(before).some(stage => ['head-check', 'snapshot', 'commit', 'push', 'verify'].includes(stage)));
+                assert(!fs.existsSync(path.join(directory, '.sync-state/lock.json')));
+                return { events };
+            }
             if (blockEnglishResume) {
                 const file=path.join(directory,'.sync-state/state.json'), receipt=core.readJson(file);receipt.pending.manifest.hashes['en/index.html']='a'.repeat(64);core.atomicJson(file,receipt);
                 await assert.rejects(() => main(['--mode','Verify']), /英語公開ゲート/);
@@ -217,6 +245,10 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
             assert(!fs.existsSync(path.join(directory, '.sync-state/lock.json')), 'Every outcome releases the sync lock');
         } else {
             assert.ok(!failed, failure && failure.stack);
+            if (mode === 'DataOnly') {
+                assert(!events.includes('deploy') && !events.includes('gas-build'));
+                assert(events.includes('snapshot') && events.includes('push'));
+            }
             if (currentGas && mode === 'Site') {
                 assert.ok(!events.includes('deploy') && !events.includes('snapshot'));
                 assert.ok(events.includes('english-refresh'));
@@ -303,6 +335,17 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
     await scenario({ failHeadAt: 3 });
     await scenario({ failPublish: true, blockResume: true });
     await scenario({ mode: 'Check' });
+    await scenario({ mode: 'DataOnly', currentGas: true });
+    await scenario({ mode: 'DataOnly' });
+    await scenario({ mode: 'DataOnly', currentGas: true, sourceChanges: true });
+    await scenario({ mode: 'DataOnly', currentGas: true, dataOnlyAhead: true });
+    await scenario({ mode: 'DataOnly', currentGas: true, extraArtifact: true });
+    await scenario({ mode: 'DataOnly', currentGas: true, liveGasDrift: true });
+    for (const staleReceipt of ['files', 'head']) {
+        for (const resumeMode of ['Verify', 'Auto', 'DataOnly']) {
+            await scenario({ failPublish: true, currentGas: true, staleReceipt, resumeMode });
+        }
+    }
     assert.equal(require('./sync/main').options(['--mode', 'Data', '--verify-dashboard']).verifyDashboard, true);
     assert.throws(() => require('./sync/main').options(['--mode', 'Check', '--verify-dashboard']),
         /requires a publishing or Verify mode/);

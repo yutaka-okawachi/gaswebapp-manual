@@ -14,6 +14,10 @@ const { dashboardVerificationRequired, receiptNeedsDashboard, dashboardSettingsH
 const { build } = require('../build-site');
 const { check } = require('../check-local');
 const directory = path.join(root, '.sync-state');
+const DataOnly = 'DataOnly';
+const dataModes = ['Auto', 'Data', 'All', DataOnly];
+const publishingModes = [...dataModes, 'Site'];
+const modes = [...publishingModes, 'Check', 'Verify', 'Recover'];
 const dictionaryPath = 'mahler-search-app/dic.html';
 const releasePath = 'mahler-search-app/release.json';
 function journalHash(file, prior, planned) {
@@ -42,7 +46,7 @@ function options(args) {
         else if (args[i] === '--verify-dashboard') result.verifyDashboard = true;
         else throw new Error(`Unknown argument: ${args[i]}`);
     }
-    if (!['Auto', 'Data', 'Site', 'All', 'Check', 'Verify', 'Recover'].includes(result.mode)) throw new Error('Invalid mode');
+    if (!modes.includes(result.mode)) throw new Error('Invalid mode');
     if (result.applyRecovery && result.mode !== 'Recover') throw new Error('--apply-recovery requires Recover mode');
     if (result.verifyDashboard && ['Check', 'Recover'].includes(result.mode)) throw new Error('--verify-dashboard requires a publishing or Verify mode');
     return result;
@@ -51,11 +55,31 @@ function options(args) {
 function plan(mode, files, gasChanged) {
     const documentsOnly = files.length > 0 && files.every(file => /^(manuals\/|README\.md$|CHANGELOG\.md$|AGENTS\.md$)/.test(file));
     if (mode === 'Site' && gasChanged) throw new Error('GAS に未反映の変更があります。通常の sync-data を実行してください。');
+    if (mode === DataOnly && gasChanged) throw new Error('固定公開版の GAS が同期コードと一致しません。DataOnly は GAS を更新せず、GitHub にも送信しません。');
     return {
-        deploy: mode !== 'Site' && gasChanged,
-        data: ['Auto', 'Data', 'All'].includes(mode),
+        deploy: mode !== 'Site' && mode !== DataOnly && gasChanged,
+        data: dataModes.includes(mode),
         documentsOnly: documentsOnly && !gasChanged
     };
+}
+
+// Never discard the only receipt as a side effect of inspecting a different checkout.
+function pendingPublication(mode, pending, sourceFiles, head) {
+    if (['Check', 'Recover'].includes(mode)) return null;
+    if (!pending) {
+        if (mode === 'Verify') throw new Error('再開可能な公開記録がありません。');
+        return null;
+    }
+    if (typeof pending.commit !== 'string' || !pending.commit) {
+        throw new Error('未完了の公開記録のコミットが不正です。記録を保持して停止しました。');
+    }
+    if (mode === DataOnly) {
+        throw new Error('未完了の公開記録があります。今回のデータ同期とは分けて、先に Verify で確認してください。記録は保持しました。');
+    }
+    if (sourceFiles.length || head !== pending.commit) {
+        throw new Error(`未完了の公開記録 (${pending.commit.slice(0, 12)}) と現在の作業ツリーが一致しません。記録と変更を保持して停止しました。対象コミットとローカル変更を確認してください。`);
+    }
+    return pending;
 }
 
 function unlinkSafe(file) {
@@ -107,6 +131,12 @@ async function verify(state, settings, credential, slug, save, gateTicket, conti
 
     // Verify/resume must not bypass the editor-only change check before a push.
     await timing.measure('gas-head-push', () => editorHead.preflight(settings));
+    if (receipt.dataOnlyGasHash) {
+        const current = await timing.measure('gas-data-only-before-push', () => gas.inspect(settings));
+        if (current?.sourceHash !== receipt.dataOnlyGasHash) {
+            throw new Error('固定公開版の GAS が確認済みのデータ取得元と一致しません。公開記録を保持し、GitHub へ送信せず停止しました。');
+        }
+    }
     repository.assertCommitted(receipt.commit);
     bilingual.assertPolicyUnchanged(gateTicket);
 
@@ -172,7 +202,13 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             return;
         }
 
-        if (['Auto', 'Data', 'All', 'Site'].includes(opt.mode) && sourceFiles.length > 0) {
+        const resume = pendingPublication(opt.mode, state.pending, sourceFiles,
+            state.pending && opt.mode !== 'Check' ? git('rev-parse', 'HEAD') : null);
+        if (opt.mode === DataOnly && sourceFiles.length) {
+            throw new Error('ローカルに未コミットの変更があります。DataOnly では変更を含めずに停止します。');
+        }
+
+        if (publishingModes.includes(opt.mode) && sourceFiles.length > 0) {
             logFileList('未コミットの変更', sourceFiles);
             logger.warn('このまま続行すると、上記の未コミット変更も本番へコミット・公開されます。');
             if (!opt.yes && (typeof hooks.confirm === 'function' || hooks.interactive === true)) {
@@ -188,15 +224,10 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             }
         }
 
-        if (opt.mode !== 'Check' && state.pending &&
-            (sourceFiles.length || git('rev-parse', 'HEAD') !== state.pending.commit)) {
-            delete state.pending;
-            save();
-        }
-        if (opt.mode === 'Verify' || (opt.mode !== 'Check' && state.pending && state.pending.commit)) {
+        if (resume) {
             logger.info('未完了の公開記録が見つかりました。確認工程を再開します。');
-            const resumeCommit = state.pending && state.pending.commit;
-            const continueData = ['Auto', 'Data', 'All'].includes(opt.mode);
+            const resumeCommit = resume.commit;
+            const continueData = dataModes.includes(opt.mode);
             await timing.measure('resume-verify', () => verify(state, gas.configuration(), publication.token(),
                 repository.repoSlug(), save, gateTicket, continueData, opt.verifyDashboard));
             if (!continueData) return;
@@ -207,7 +238,7 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             logger.header(1, 7, '最新データ同期の事前確認');
         }
 
-        if (['Auto', 'Data', 'All', 'Site'].includes(opt.mode) && sourceFiles.length === 0 &&
+        if (publishingModes.includes(opt.mode) && sourceFiles.length === 0 &&
             typeof repository.fastForwardIfClean === 'function') {
             const synced = repository.fastForwardIfClean();
             if (synced && synced.updated) {
@@ -219,15 +250,15 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             }
         }
 
-        if (fs.existsSync(path.join(root, '.env'))) {
+        if (opt.mode !== DataOnly && fs.existsSync(path.join(root, '.env'))) {
             run(process.execPath, ['src/update_env.js']);
             logger.sub('環境変数を同期しました (.env)');
         }
 
         logger.header(2, 7, 'サイト組み立てとローカル検証');
         timing.measure('build', () => build());
-        timing.measure('gas-build', () => gas.prepareBuild());
-        logger.sub('ブラウザ用スクリプトおよび GAS 用定義を生成');
+        if (opt.mode !== DataOnly) timing.measure('gas-build', () => gas.prepareBuild());
+        logger.sub(opt.mode === DataOnly ? 'ブラウザ用スクリプトを生成（GAS 用定義の生成は省略）' : 'ブラウザ用スクリプトおよび GAS 用定義を生成');
         if (opt.mode === 'Check') {
             timing.measure('checks', () => check());
             logger.finish('確認モード完了: 本番への変更はありません。');
@@ -240,6 +271,9 @@ async function main(args = process.argv.slice(2), hooks = {}) {
         const slug = repository.repoSlug();
         const baseUrl = await timing.measure('github-preflight', () => publication.preflight(slug, credential));
         const remote = timing.measure('remote-check', () => repository.checkRemote());
+        if (opt.mode === DataOnly && git('rev-parse', 'HEAD') !== remote) {
+            throw new Error('未送信のコミットがあります。DataOnly では既存のコミットを送信せず停止します。');
+        }
         const unpushed = git('diff', '--name-only', 'origin/main', 'HEAD').split('\n').filter(Boolean);
         const files = [...new Set([...sourceFiles, ...unpushed])];
         const observedGas = await timing.measure('gas-inspect', () => gas.inspect(settings));
@@ -276,7 +310,11 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             logger.success('GAS 固定デプロイの更新と反映を確認しました。');
         } else {
             logger.info('GAS ソースの変更はありません（デプロイ更新をスキップ）。');
-            if (!selected.documentsOnly && opt.mode !== 'Site') {
+            if (opt.mode === DataOnly) {
+                // plan() already required a matching live hash. This path must never call any GAS writer.
+                state.gasHash = plannedGas;
+                save();
+            } else if (!selected.documentsOnly && opt.mode !== 'Site') {
                 await timing.measure('gas-ensure', () => gas.ensureDeployment(settings, state, save, observedGas, headCheck));
             }
         }
@@ -337,6 +375,16 @@ async function main(args = process.argv.slice(2), hooks = {}) {
 
         // Bind the final checks to the exact working tree that may be committed.
         const releaseCandidate = repository.captureCandidate();
+        if (opt.mode === DataOnly) {
+            const generated = new Set(Object.keys(state.ownedData || {}));
+            generated.add('sitemap.xml');
+            for (const file of ['rs_synopsis.html', 'rw_synopsis.html', 'js/score_metadata.js']) {
+                generated.add('mahler-search-app/' + file);
+            }
+            if (releaseCandidate.files.some(([file]) => !generated.has(file))) {
+                throw new Error('DataOnly の生成対象外に変更があります。変更を保持して停止しました。');
+            }
+        }
         if (gas.fingerprint() !== plannedGas) throw new Error('同期中に GAS ソースが変更されました。公開を停止しました。');
         timing.measure('checks-final', () => check());
 
@@ -362,7 +410,10 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             logger.finish('最新状態を確認しました。公開済みの内容に変更がないため、再送信・再公開は行いません。');
             return;
         }
-        state.pending = { commit: receiptCommit, baseUrl, manifest, documentsOnly: selected.documentsOnly, dashboardRequired };
+        state.pending = {
+            commit: receiptCommit, baseUrl, manifest, documentsOnly: selected.documentsOnly, dashboardRequired,
+            ...(opt.mode === DataOnly ? { dataOnlyGasHash: plannedGas } : {})
+        };
         save();
         await verify(state, settings, credential, slug, save, gateTicket, false, opt.verifyDashboard);
     } catch (error) { outcome = 'failure'; throw error; }
@@ -370,4 +421,4 @@ async function main(args = process.argv.slice(2), hooks = {}) {
 }
 
 if (require.main === module) main(process.argv.slice(2), { interactive: true }).catch(error => { console.error(`[未完了] 同期処理が停止しました。\n詳細（原文を含む）: ${error.message}`); process.exitCode = 1; });
-module.exports = { options, plan, main };
+module.exports = { options, plan, pendingPublication, main };
