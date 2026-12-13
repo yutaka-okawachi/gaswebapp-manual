@@ -58,6 +58,16 @@ try{
  const changed={...prepared,english:{...prepared.english,'en/index.html':'tampered'}};assert.throws(()=>bilingual.stage(changed,{root:directory}),/検証後/);
  setPolicy(true,false);assert.throws(()=>bilingual.assertPolicyUnchanged(closedTicket,directory));assert.throws(()=>bilingual.stage(prepared,{root:directory}),/ゲート/);
  setPolicy(true,true);assert.equal(bilingual.stage(prepared,{root:directory}).publishedEnglish,true);assert(fs.existsSync(path.join(directory,'en/mahler-search-app/data/richard_strauss.json')));
+ // Git on Windows may check out unchanged generated text with CRLF.
+ const englishIndex=path.join(directory,'en/index.html');
+ const windowsText=fs.readFileSync(englishIndex,'utf8').replace(/\r?\n/g,'\r\n');
+ assert(windowsText.includes('\r\n'),'The fixture must exercise Windows line endings');
+ fs.writeFileSync(englishIndex,windowsText,'utf8');
+ assert.equal(bilingual.stage(prepared,{root:directory}).publishedEnglish,true);
+ assert.equal(fs.readFileSync(englishIndex,'utf8'),windowsText,'Equal text must not rewrite the Windows checkout');
+ fs.writeFileSync(englishIndex,windowsText+'real change','utf8');
+ bilingual.stage(prepared,{root:directory});
+ assert(!fs.readFileSync(englishIndex,'utf8').includes('real change'),'Actual content changes still regenerate');
  setPolicy(false,false);assert.throws(()=>bilingual.assertPublicTree(directory),/ゲートが閉じ/);
 }finally{const resolved=path.resolve(directory);assert(resolved.startsWith(path.resolve(os.tmpdir())+path.sep)&&path.basename(resolved).startsWith('gmt-bilingual-test-'));fs.rmSync(resolved,{recursive:true,force:true});}
 assert(lockReleased>0);console.log('Bilingual sync: one read per sheet, Japanese compatibility, column reorder, same-input binding, aliases, private staging, publication gates and tamper rejection passed; no Google/Git/publication calls.');
