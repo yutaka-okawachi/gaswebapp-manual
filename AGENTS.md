@@ -68,7 +68,7 @@
 ### データ同期
 
 - `sync-data` の実行条件と対象範囲を、既存スクリプトとマニュアルで確認する。
-- 通常の `sync-data`（`-Mode Auto`）は、検証、必要なGAS更新、データ取得、生成物の更新、commit、GitHub push、Pages/API確認までを自動実行する一連の公開処理として扱う。GAS自体はGitHubへ書き込まず、公開はローカルの同期処理が行う。
+- 引数なしの `sync-data.ps1` と `02_RUN_SYNC.bat` は辞書データのみを公開する `DataOnly`。GASやサイトの手動編集も公開する明示的な `-Mode Auto` は、検証、必要なGAS更新、データ取得、生成物の更新、commit、GitHub push、Pages/API確認までを自動実行する一連の公開処理として扱う。GAS自体はGitHubへ書き込まず、公開はローカルの同期処理が行う。
 - `-Mode Data`、`-Mode All`、`-Mode Site`、`-Mode Check`、`-Mode Verify` はそれぞれ既存スクリプトとマニュアルの定義に従う。特に `Check` は本番変更を行わず、`Verify` は新しい版やコミットを作らず、`Site` はGAS未反映変更がある場合に停止する。
 - ユーザーが実行するモードを明示して `sync-data` を依頼した場合、そのモードに含まれる commit、push、deploy は承認済みとして扱う。ただし、実行前に対象ブランチ、リモート、未コミット変更、未完了Git操作、同期対象を確認する。
 - `-AllowDataRemoval` は辞書データ等の意図した削除についての別個の明示承認なしに付けない。

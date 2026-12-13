@@ -9,6 +9,9 @@ const tasks = Object.freeze({
     'checks-final': '最新の生成物を対象にした公開前検査',
     'syntax-checks': 'JavaScriptの構文検査',
     'github-preflight': 'GitHubの認証・書込み権限・公開設定の確認',
+    'data-review': '公開候補の通信遮断テスト',
+    'remote-check-before-push': '公開直前のGitHubの再確認',
+    'gas-data-only-before-push': '公開直前のGAS版の再照合',
     'remote-check': 'GitHub側の変更の確認',
     'gas-inspect': 'GASの公開版とローカルソースの照合',
     'gas-head-before': '更新前のGAS編集版と同期元の照合',
@@ -37,7 +40,7 @@ const stages = [
     'GitHubへの送信',
     'GitHub Pagesの公開確認とダッシュボードAPI検査'
 ];
-const modes = { Auto: '自動', Data: 'データ更新', All: '全体更新', Site: 'サイト更新', Check: 'ローカル確認', Verify: '公開確認の再開', Recover: 'データ復旧', Local: 'ローカル検証' };
+const modes = { Auto: '自動', Data: 'データ更新', DataOnly: '辞書データのみ', All: '全体更新', Site: 'サイト更新', Check: 'ローカル確認', Verify: '公開確認の再開', Recover: 'データ復旧', Local: 'ローカル検証' };
 const tests = Object.freeze({
     'analytics-initial-language': '初回表示言語ごとのアクセス計測と管理者の計測除外',
     'bilingual-dry-run': '日英同期の読取り専用検証で書込みが起きないこと',

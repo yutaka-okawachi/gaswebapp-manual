@@ -8,6 +8,7 @@ const editorHead = require('./gas-head');
 const artifacts = require('./artifacts');
 const bilingual = require('./bilingual');
 const publication = require('./publish');
+const { validateDataCandidate } = require('./data-review');
 const logger = require('./logger');
 const timing = require('./timing');
 const { dashboardVerificationRequired, receiptNeedsDashboard, dashboardSettingsHash, dashboardCheckFresh } = require('./dashboard-policy');
@@ -54,7 +55,7 @@ function options(args) {
 
 function plan(mode, files, gasChanged) {
     const documentsOnly = files.length > 0 && files.every(file => /^(manuals\/|README\.md$|CHANGELOG\.md$|AGENTS\.md$)/.test(file));
-    if (mode === 'Site' && gasChanged) throw new Error('GAS に未反映の変更があります。通常の sync-data を実行してください。');
+    if (mode === 'Site' && gasChanged) throw new Error('GAS に未反映の変更があります。GAS も公開する場合は差分を確認し sync-data.ps1 -Mode Auto を実行してください。');
     if (mode === DataOnly && gasChanged) throw new Error('固定公開版の GAS が同期コードと一致しません。DataOnly は GAS を更新せず、GitHub にも送信しません。');
     return {
         deploy: mode !== 'Site' && mode !== DataOnly && gasChanged,
@@ -73,7 +74,7 @@ function pendingPublication(mode, pending, sourceFiles, head) {
     if (typeof pending.commit !== 'string' || !pending.commit) {
         throw new Error('未完了の公開記録のコミットが不正です。記録を保持して停止しました。');
     }
-    if (mode === DataOnly) {
+    if (mode === DataOnly && !pending.dataReviewBase) {
         throw new Error('未完了の公開記録があります。今回のデータ同期とは分けて、先に Verify で確認してください。記録は保持しました。');
     }
     if (sourceFiles.length || head !== pending.commit) {
@@ -129,6 +130,14 @@ async function verify(state, settings, credential, slug, save, gateTicket, conti
     bilingual.assertReleaseManifest(receipt.manifest);
     if (git('rev-parse', 'HEAD') !== receipt.commit) throw new Error('未完了の公開後に HEAD が変更されています。先に元の公開コミットの確認が必要です。');
 
+    if (receipt.dataReviewBase && receipt.commit !== receipt.dataReviewBase) {
+        repository.assertCommitted(receipt.commit);
+        logger.info('GitHub の通信遮断テストで，公開予定の成果物だけを検証します。');
+        await timing.measure('data-review', () => validateDataCandidate({
+            slug, credential, commit: receipt.commit, base: receipt.dataReviewBase, manifest: receipt.manifest
+        }));
+    }
+
     // Verify/resume must not bypass the editor-only change check before a push.
     await timing.measure('gas-head-push', () => editorHead.preflight(settings));
     if (receipt.dataOnlyGasHash) {
@@ -140,10 +149,20 @@ async function verify(state, settings, credential, slug, save, gateTicket, conti
     repository.assertCommitted(receipt.commit);
     bilingual.assertPolicyUnchanged(gateTicket);
 
+    let alreadyOnMain = false;
+    if (receipt.dataReviewBase) {
+        const live = timing.measure('remote-check-before-push', () => repository.checkRemote());
+        if (live !== receipt.dataReviewBase && live !== receipt.commit)
+            throw new Error('検証後に main が変更されました。公開せず停止します。');
+        alreadyOnMain = live === receipt.commit;
+    }
     logger.header(6, 7, 'GitHub への送信');
-    logger.info(`コミット ${receipt.commit.slice(0, 7)} を GitHub (origin/main) へ送信中…`);
-    timing.measure('push', () => publication.push(receipt.commit)); // An interrupted push can safely be retried without a new commit.
-    logger.success('GitHub リモートへのプッシュが完了しました。');
+    if (alreadyOnMain) logger.info('対象コミットは GitHub に送信済みです。再送信せず公開確認に進みます。');
+    else {
+        logger.info(`コミット ${receipt.commit.slice(0, 7)} を GitHub (origin/main) へ送信中…`);
+        timing.measure('push', () => publication.push(receipt.commit));
+        logger.success('GitHub リモートへのプッシュが完了しました。');
+    }
 
     logger.header(7, 7, needsDashboard ? "GitHub Pages 公開確認 & ダッシュボード API 検査" : "GitHub Pages 公開確認");
     logger.info('最終コミットの Pages 公開と全公開ファイルを確認します。');
@@ -155,7 +174,7 @@ async function verify(state, settings, credential, slug, save, gateTicket, conti
         process.stdout.write(timing.measure('dashboard-verify', () => run(process.platform === 'win32' ? 'powershell.exe' : 'pwsh',
             ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/verify-dashboard.ps1', '-BaseUrl', settings.GAS_DEPLOY_URL],
             {
-                env: { ...process.env, DASHBOARD_API_TOKEN: settings.DASHBOARD_API_TOKEN },
+                env: { ...process.env, POWERSHELL_TELEMETRY_OPTOUT: '1', DASHBOARD_API_TOKEN: settings.DASHBOARD_API_TOKEN },
                 redactError: true,
                 redactedFailure: 'dashboard verification incomplete',
                 safeStdoutPattern: dashboardTelemetryLine
@@ -197,6 +216,20 @@ async function main(args = process.argv.slice(2), hooks = {}) {
         let sourceFiles = repository.preflight(state.ownedData || {});
         logger.success(`事前確認完了 (ブランチ: main, 検出変更: ${sourceFiles.length ? sourceFiles.length + '件' : 'なし'})`);
 
+        if (state.stagedData) {
+            if (opt.mode !== DataOnly || state.pending)
+                throw new Error('未完了の辞書データ公開があります。同じ DataOnly で再開してください。');
+            const { staged, message, ...receipt } = state.stagedData;
+            if (staged?.head !== receipt.dataReviewBase || !receipt.dataOnlyGasHash)
+                throw new Error('再開用の公開記録が不正です。変更を保持して停止しました。');
+            bilingual.assertReleaseManifest(receipt.manifest);
+            bilingual.assertPolicyUnchanged(gateTicket);
+            const commit = repository.resumeStagedData(staged, message);
+            state.pending = { ...receipt, commit, dashboardRequired: true };
+            delete state.stagedData;
+            save();
+            sourceFiles = repository.preflight(state.ownedData || {});
+        }
         if (opt.mode === 'Recover') {
             await require('./recovery').recover(opt);
             return;
@@ -227,7 +260,7 @@ async function main(args = process.argv.slice(2), hooks = {}) {
         if (resume) {
             logger.info('未完了の公開記録が見つかりました。確認工程を再開します。');
             const resumeCommit = resume.commit;
-            const continueData = dataModes.includes(opt.mode);
+            const continueData = dataModes.includes(opt.mode) && !(opt.mode === DataOnly && resume.dataReviewBase);
             await timing.measure('resume-verify', () => verify(state, gas.configuration(), publication.token(),
                 repository.repoSlug(), save, gateTicket, continueData, opt.verifyDashboard));
             if (!continueData) return;
@@ -244,7 +277,9 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             if (synced && synced.updated) {
                 logger.info(`リモート (origin/main) の未取得コミット ${synced.behind} 件を安全に取り込みました (${synced.before.slice(0, 7)} → ${synced.after.slice(0, 7)})。`);
                 if (git('diff', '--name-only', synced.before, synced.after, '--', 'scripts/', 'src/', 'sync-data.ps1', '02_RUN_SYNC.bat')) {
-                    throw new Error('同期プログラムを更新しました。新しいプログラムで検証するため sync-data を再実行してください。公開は行っていません。');
+                    const error = new Error('同期プログラムを更新しました。新しいプログラムでの検証が必要です。この工程では公開していません。');
+                    error.code = 'SYNC_RUNTIME_UPDATED';
+                    throw error;
                 }
                 sourceFiles = repository.preflight(state.ownedData || {});
             }
@@ -386,14 +421,24 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             }
         }
         if (gas.fingerprint() !== plannedGas) throw new Error('同期中に GAS ソースが変更されました。公開を停止しました。');
-        timing.measure('checks-final', () => check());
+        if (opt.mode !== DataOnly) timing.measure('checks-final', () => check());
 
         const artifactCommitMsg = opt.message && opt.message !== '自動同期アップデート'
             ? `同期: ${opt.message} (データおよびサイト成果物の検証・反映)`
             : '同期: データおよびサイト成果物の検証・反映';
         await timing.measure('gas-head-commit', () => editorHead.preflight(settings));
         bilingual.assertPolicyUnchanged(gateTicket);
-        const receiptCommit = repository.commitChanges(artifactCommitMsg, releaseCandidate);
+        const receiptData = {
+            baseUrl, manifest, documentsOnly: selected.documentsOnly,
+            ...(opt.mode === DataOnly ? { dataOnlyGasHash: plannedGas, dataReviewBase: remote } : {})
+        };
+        const receiptCommit = repository.commitChanges(artifactCommitMsg, releaseCandidate, opt.mode === DataOnly ? {
+            onStaged: staged => {
+                if (staged.head !== remote) throw new Error('公開候補の起点が変わりました。公開を停止しました。');
+                state.stagedData = { ...receiptData, staged, message: artifactCommitMsg };
+                save();
+            }
+        } : undefined);
         if (releaseCandidate.files.length) logger.success(`成果物をコミットしました: "${artifactCommitMsg}"`);
 
         // No automatic rebase after deployment: another writer must never be silently merged.
@@ -410,15 +455,26 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             logger.finish('最新状態を確認しました。公開済みの内容に変更がないため、再送信・再公開は行いません。');
             return;
         }
-        state.pending = {
-            commit: receiptCommit, baseUrl, manifest, documentsOnly: selected.documentsOnly, dashboardRequired,
-            ...(opt.mode === DataOnly ? { dataOnlyGasHash: plannedGas } : {})
-        };
+        state.pending = { ...receiptData, commit: receiptCommit, dashboardRequired };
+        delete state.stagedData;
         save();
         await verify(state, settings, credential, slug, save, gateTicket, false, opt.verifyDashboard);
-    } catch (error) { outcome = 'failure'; throw error; }
+    } catch (error) {
+        if (error.code !== 'SYNC_RUNTIME_UPDATED' || process.env.SYNC_DATA_RESTART_CAPABLE !== '1') outcome = 'failure';
+        throw error;
+    }
     finally { try { timing.end(outcome); } finally { release(); } }
 }
 
-if (require.main === module) main(process.argv.slice(2), { interactive: true }).catch(error => { console.error(`[未完了] 同期処理が停止しました。\n詳細（原文を含む）: ${error.message}`); process.exitCode = 1; });
+if (require.main === module) main(process.argv.slice(2), { interactive: true }).catch(error => {
+    if (error.code === 'SYNC_RUNTIME_UPDATED' && process.env.SYNC_DATA_RESTART_CAPABLE === '1') {
+        logger.info(error.message);
+        process.exitCode = 75;
+    } else {
+        console.error(`[未完了] 同期処理が停止しました。\n詳細（原文を含む）: ${error.message}`);
+        if (error.code === 'SYNC_RUNTIME_UPDATED')
+            console.error('更新後の sync-data を再実行してください。');
+        process.exitCode = 1;
+    }
+});
 module.exports = { options, plan, pendingPublication, main };

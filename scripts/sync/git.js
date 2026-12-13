@@ -99,11 +99,34 @@ function commitChanges(message, candidate, options = {}) {
     const staged = captureCandidate(options);
     if (staged.head !== candidate.head || !sameFiles(candidate, staged) ||
         runGit('diff', '--name-only', '-z', '--')) stopForEdit();
-    runGit('commit', '-m', message);
+    if (options.onStaged) options.onStaged(staged);
+    runGit('commit', ...(options.onStaged ? ['--cleanup=verbatim'] : []), '-m', message);
     const commit = runGit('rev-parse', 'HEAD');
     if (runGit('rev-parse', commit + '^{tree}') !== staged.index ||
         runGit('rev-list', '--parents', '-n', '1', commit) !== commit + ' ' + candidate.head) stopForEdit();
+    if (options.onStaged && normalizedCommitMessage(runGit('log', '-1', '--format=%B', commit)) !== normalizedCommitMessage(message)) stopForEdit();
     assertCommitted(commit, options);
+    return commit;
+}
+function normalizedCommitMessage(message) { return normalizeText(message).trimEnd(); }
+function resumeStagedData(staged, message, options = {}) {
+    const runGit = options.runGit || git;
+    const getChanged = options.getChanged || changed;
+    const oid = /^[0-9a-f]{40}$/;
+    if (!staged || !oid.test(staged.head || '') || !oid.test(staged.index || '') ||
+        !Array.isArray(staged.files) || !staged.files.length || typeof message !== 'string' ||
+        !message.startsWith('同期: ')) stopForEdit();
+    const head = runGit('rev-parse', 'HEAD');
+    if (head === staged.head) {
+        assertCandidate(staged, options);
+        if (runGit('diff', '--name-only', '-z', '--')) stopForEdit();
+        runGit('commit', '--cleanup=verbatim', '-m', message);
+    }
+    const commit = runGit('rev-parse', 'HEAD');
+    if (runGit('rev-parse', commit + '^{tree}') !== staged.index ||
+        runGit('rev-list', '--parents', '-n', '1', commit) !== commit + ' ' + staged.head ||
+        normalizedCommitMessage(runGit('log', '-1', '--format=%B', commit)) !== normalizedCommitMessage(message)) stopForEdit();
+    assertCommitted(commit, { runGit, getChanged });
     return commit;
 }
 function repoSlug() {
@@ -111,4 +134,4 @@ function repoSlug() {
     if (!match) throw new Error('GitHub origin URL を確認してください。');
     return `${match[1]}/${match[2]}`;
 }
-module.exports = { isAllowed, isData, parseStatus, changed, preflight, checkRemote, fastForwardIfClean, captureCandidate, assertCandidate, assertCommitted, commitChanges, repoSlug };
+module.exports = { isAllowed, isData, parseStatus, changed, preflight, checkRemote, fastForwardIfClean, captureCandidate, assertCandidate, assertCommitted, commitChanges, resumeStagedData, repoSlug };

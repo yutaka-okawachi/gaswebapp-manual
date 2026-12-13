@@ -29,7 +29,7 @@ API契約の現在値は、`src/dashboard_analytics.js` の `DASHBOARD_SCHEMA_VE
 
 #### 通常のデータ更新
 
-本リポジトリで通常の `.\sync-data.ps1` を実行します。サイトの変更と同時でも最新シートを取得します。固定GAS APIのURLが変わらない限り、**ダッシュボードをSitesへ再公開する必要はありません**。
+本リポジトリで`.\sync-data.ps1 -Mode Auto` を実行します。サイトの変更と同時でも最新シートを取得します。固定GAS APIのURLが変わらない限り、**ダッシュボードをSitesへ再公開する必要はありません**。
 
 1. 実行前に `git status --short` で意図しない変更がないことを確認します。
 2. `.\sync-data.ps1` を実行します。

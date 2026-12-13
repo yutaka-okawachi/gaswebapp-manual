@@ -39,6 +39,9 @@ const timing=require('./sync/timing');
  const silent=timing.createRecorder({mode:'Local',write(){},output(){throw Error(secret);}});
  assert.equal(silent.measure('checks',()=>7),7);silent.close('success');
  assert.throws(()=>timing.createRecorder({mode:secret}),/Invalid timing mode/);
+ const dataOnly=timing.createRecorder({mode:'DataOnly',write(){},output(){}});
+ for(const name of ['data-review','remote-check-before-push','gas-data-only-before-push']) assert.equal(dataOnly.measure(name,()=>1),1);
+ dataOnly.close('success');
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'gmt-timing-test-'));
  try{
   timing.start('Local',{root:directory,output(){}});

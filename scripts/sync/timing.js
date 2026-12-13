@@ -3,11 +3,11 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {performance}=require('perf_hooks'),{root}=require('./core');
 const {timingLine}=require('./log-labels');
-const modes=new Set(['Auto','Data','All','Site','Check','Verify','Recover','Local']);
+const modes=new Set(['Auto','Data','DataOnly','All','Site','Check','Verify','Recover','Local']);
 const tasks=new Set(['run','build','gas-build','checks','checks-before-gas','checks-final','syntax-checks','github-preflight','remote-check',
  'gas-inspect','gas-head-before','gas-ensure','snapshot-fetch','english-prepare','english-stage',
  'data-install','final-build','cached-build','cached-english','release-manifest','gas-head-commit',
- 'gas-head-push','push','pages-verify','dashboard-verify','resume-verify']);
+ 'gas-head-push','gas-data-only-before-push','remote-check-before-push','data-review','push','pages-verify','dashboard-verify','resume-verify']);
 function assertName(name){
  if(!tasks.has(name)&&!/^stage-[1-7]$/.test(name)&&!/^test:test-[a-z0-9_-]+\.(?:js|ps1)$/.test(name))
   throw Error('Invalid timing task name');
