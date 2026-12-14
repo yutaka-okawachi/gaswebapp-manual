@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "18a36897f3a9a045eaba6b1d719c7ea4e716f4e9e41cf3739037aa572b617c3c",
+  "releaseId": "d80127ccd7eb2e1b96217f96c2b983512883b9d31be3c28b393fe7ef8ebfbee4",
   "hashes": {
     "en/index.html": "3695d9f8713bf1e5dfb0e96c36e1460318863b57e957536f4b34d30ecfa00d4f",
     "en/license.html": "2411ac7db280c16293c469ac61db076e8f4bf7bf158b0be9788edd5670a7da0e",
@@ -64,7 +64,7 @@
     "en/mahler-search-app/data/rs_scenes.json": "7fcb51e60ee210d205c788b8e074ae8e03766f784f45802bb68cfecb3db56703",
     "en/mahler-search-app/data/rw_scenes.json": "010268b49a836548d43dcb25b9f883bb365a22d2244917fefa4c4858ad0abd65",
     "en/mahler-search-app/data/whom_list.json": "01ec2bf08b408c1625703f5bf2f3834c5bc928cb13b899fb6db87a1d81282290",
-    "en/mahler-search-app/dic.html": "d10b7d6d933001b385ddec2da02e367e4937a45f1d724b8eb9813f9cd153189c",
+    "en/mahler-search-app/dic.html": "b9e35782d6d8a57570950665316f6f6e957349df1c5123b91548e5b827627aea",
     "en/mahler-search-app/home.html": "118af14b953ded482a78bf3abfaf13baff900b549fe48c15930e6f80f2120589",
     "en/mahler-search-app/index.html": "59ce3c19c61cc1aded0e8dc3064050b698a2bb22c5ef32f6bc47e1cb938dcf1a",
     "en/mahler-search-app/js/analytics.js": "dc32428889eaa17b814e28fb7f15c46cfcc9fb716a91f9656df51afe8864325a",
@@ -147,7 +147,7 @@
     "mahler-search-app/data/rs_scenes.json": "a980504cc562139eefd611ba0ec3def24861fb1eac6c31c9dcc56c5a9b5138ff",
     "mahler-search-app/data/rw_scenes.json": "cc72ce69726c9fe69c9b25d082956e93c61cf976a72e2d8f71ddcc4d42493ae4",
     "mahler-search-app/data/whom_list.json": "5dad18742dee5e56caf15f90f80cd754da59ce8aa204f4d389d4ad0260051e4b",
-    "mahler-search-app/dic.html": "b6c5846d74218b191ee33568b068fbaf0f56777a060e6849a4da8214acabb4de",
+    "mahler-search-app/dic.html": "2e1fba0813395907669a356291eae5db8fa0a87a3bad8024e81fb4dd184e3c8a",
     "mahler-search-app/home.html": "0f5bdff34c68ffe6ab6d7aa0fe2d580f4af1f2e5c124a57dfa9f25dcc55c033a",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-10-0.png": "3fb8ce0618c0011df245ea89f4f16dda033dee8b5c50ca3041a551acad31f305",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-101-0.png": "c6a11e3af738dce9767ee6dd438705683910de0c3550e7dc5aa200b28999ef9f",
@@ -237,18 +237,28 @@
     "mahler-search-app/js/score_metadata.js": "76289febeb460637df3e95108f5309dff1ae51e85c24ba03300c6e3a8cfeb813",
     "mahler-search-app/js/site-language-switch.js": "bccf4f9280f737fb164e2088ce395051e1fba54f5371a5abb2e779e30cf90038",
     "mahler-search-app/js/wagner_strauss.js": "b00a83fd38f11a4ca314f0ced5213f0a1eb62d0dac7b25aead9e366bad1edf26",
-    "mahler-search-app/mahler.html": "b427f234b09e92f5cb6504f9847c73d0fe28c1b22726cf6fca79bcc841164dc5",
-    "mahler-search-app/notes.html": "325b9c4331656bcb9c5e89a4e010f294dec6bdf4ba0ca1e5f8c05fa6782341ea",
+    "mahler-search-app/mahler.html": "e6b7ef3ef3ef6d59fa880108db477d840c82666cce51e656676a9e236ef3ba9e",
+    "mahler-search-app/notes.html": "42fe90e50c1a3e7e34d02ac5222983fca202fcaa5295cd85e6d187d25f839087",
     "mahler-search-app/other.html": "92cbbe107020626197e744ff9896ca99dc556263bdbbbdb175485c3059df0712",
-    "mahler-search-app/richard_strauss.html": "01ae9de0d0b049fd1e05b2d33b4e2df38ba527cf7e37f51f27e660765d975367",
-    "mahler-search-app/richard_wagner.html": "834bd926271d1e5026808b837b2f8cbe9c1844c3d6e0adf143a98a0addb3a161",
+    "mahler-search-app/richard_strauss.html": "2a0700bf2d7cc0e88838d740515466d39c906740c153053e66cce4ed787f1b25",
+    "mahler-search-app/richard_wagner.html": "0cae6690971b1f47b5662b0c0fb1b236940d98b14c3a77b23112ac91ed765638",
     "mahler-search-app/rs_synopsis.html": "d5c2c05a70a38c0e0dc285c03f63aec9d457c360f9a98a5990eabe5ec3ceedf0",
-    "mahler-search-app/rs_terms_search.html": "94f322ccbb9d9eb49482d48dc49e536f96e59c69b4b36faecbc11349fa9c2e78",
+    "mahler-search-app/rs_terms_search.html": "2a1be08710ce164f76f1e572f537247e17008e954ad465bf8facfa80632ae625",
     "mahler-search-app/rw_synopsis.html": "3f844020d49bd37d3b0cf4439dcafb0f1d2dc17d99793861a008e73a4f31a269",
-    "mahler-search-app/rw_terms_search.html": "ebfc6425f71226c8f824e9ad7017f2416c239c4f65b4fe55ba4f76b60422e7b0",
-    "mahler-search-app/terms_search.html": "453b99ce36a1012bb09a8a93eada090b5c7e26ced75b631678af6e566d231712",
+    "mahler-search-app/rw_terms_search.html": "6c3b1194a12c94bb21668d5cad94e939b72d242fb5ddf2ee7595265ac96dcd5c",
+    "mahler-search-app/terms_search.html": "3de37426dea23e780879095503628f6f0dfd0d8ea497fe4eb04e21a8e2cfd7a8",
     "privacy.html": "5551fd00320eb731d275835128b0b07e9a818dc70327febccacb83da8835645a",
     "robots.txt": "f8e564433b1070c88c346790607f4e5be1e23bb9e605359e0347f3c87855183f",
-    "sitemap.xml": "e81e0c4cfafa9b03a183a614b2606df3093ce98a652ad2fff7f296d8e1b7d192"
+    "sitemap.xml": "4fa374ddaf0bd5f244e5930b4929159a0e914a3a7e220674c14a05ba2229dbb3"
+  },
+  "terms": {
+    "count": 2520,
+    "digest": "b64e3392adef5bd4ad90c58065123af91dc6931e99d0fbad68684acf24657c82",
+    "samples": {
+      "mahler-search-app/terms/index.html": "db833fbc4f3879a6d5d6637df8067a9de68914863ec28a988dcee71390b0e07c",
+      "mahler-search-app/terms/schleppen.html": "c815f6857e44bdac6c8a5c700ef754d1b6abca60a08369c736bbd98f3ecaf267",
+      "en/mahler-search-app/terms/index.html": "4a0cb87f68136c4688b89d27f40330d314c14ad72848d5f378ea8d8e6e970f97",
+      "en/mahler-search-app/terms/schleppen.html": "521471ec00edffd0a1786b714b971c7b29e72cbe41d3fd784c1e0f496d53fa87"
+    }
   }
 }

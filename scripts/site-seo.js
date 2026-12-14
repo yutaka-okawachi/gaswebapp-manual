@@ -18,6 +18,16 @@ function decorateHtml(html, options = {}) {
     html = html.replace(/<!-- language-seo:start -->[\s\S]*?<!-- language-seo:end -->/g, '');
     const canonical = canonicalUrl(options.file, options.language);
     if (!canonical) return html;
+    const language = options.language === 'en' ? 'en' : 'ja';
+    html = html.replace(/<html\b([^>]*)>/i, (_, attrs) =>
+        '<html lang="' + language + '"' + attrs.replace(/\s+lang=["'][^"']*["']/i, '') + '>');
+    // Keep the existing copy and controls. Expose a normal link before the large list.
+    if (options.file === 'mahler-search-app/dic.html' && !options.local && !html.includes('href="terms/index.html"')) {
+        const label = language === 'en' ? 'Select a letter' : 'アルファベットから用語を探し';
+        const title = language === 'en' ? 'Alphabetical index of individual entries' : '見出し語別の索引を開く';
+        html = html.replace(/<p class="page-description"[^>]*>[\s\S]*?<\/p>/, intro =>
+            intro.replace(label, '<a href="terms/index.html" style="color:inherit" title="' + title + '">' + label + '</a>'));
+    }
     const tag = '<link rel="canonical" href="' + canonical + '">';
     const canonicalPattern = /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi;
     let inserted = false;

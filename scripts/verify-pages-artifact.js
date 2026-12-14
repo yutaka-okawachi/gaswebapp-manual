@@ -17,7 +17,7 @@ function verifyArtifact(directory, original = read(root, releasePath)) {
     const manifest = JSON.parse(original);
     assertReleaseManifest(manifest);
     assert.deepEqual(Object.keys(manifest.hashes).sort(), publicFiles(), 'Missing or unexpected release manifest paths');
-    assert.equal(manifest.releaseId, sha256(JSON.stringify(manifest.hashes)), 'Wrong release ID');
+    assert.equal(manifest.releaseId, sha256(JSON.stringify(manifest.terms ? { hashes: manifest.hashes, terms: manifest.terms } : manifest.hashes)), 'Wrong release ID');
     assert.deepEqual(read(directory, releasePath), original, 'Built release manifest differs from the checkout');
     for (const [file, hash] of Object.entries(manifest.hashes)) {
         const bytes = read(directory, file);
@@ -30,9 +30,22 @@ function verifyArtifact(directory, original = read(root, releasePath)) {
     }
     return Object.keys(manifest.hashes).length + legacyAssets.length + 1;
 }
+// Materialize only after validating the complete Jekyll output against the sync receipt.
+function packagePages(directory) {
+    const count = verifyArtifact(directory);
+    const manifest = JSON.parse(read(directory, releasePath));
+    const generator = require('./term-pages');
+    const sources = generator.dictionaries();
+    const sitemap = normalizeText(read(directory, 'sitemap.xml').toString('utf8'));
+    assert.equal(generator.termSitemap(sitemap, sources), sitemap, 'Stale term sitemap');
+    assert(manifest.terms, 'Missing term receipt');
+    const built = generator.buildTerms(sources, directory);
+    assert.deepEqual(built, manifest.terms, 'Derived pages differ from sync-data');
+    return count + built.count;
+}
 if (require.main === module) {
     if (process.argv.length !== 3 || process.argv[2] !== '_site') throw new Error('Usage: node scripts/verify-pages-artifact.js _site');
-    console.log('Verified Pages artifact files: ' + verifyArtifact(path.resolve(process.argv[2])));
+    console.log('Verified Pages artifact files: ' + packagePages(path.resolve(process.argv[2])));
 }
-module.exports = { verifyArtifact, releasePath, legacyAssets };
+module.exports = { packagePages, verifyArtifact, releasePath, legacyAssets };
 

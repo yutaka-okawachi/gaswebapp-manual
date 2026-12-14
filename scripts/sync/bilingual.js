@@ -20,6 +20,13 @@ function assertPublicTree(directory=core.root){
 function assertReleaseManifest(manifest,directory=core.root){
  if(!manifest||!manifest.hashes||typeof manifest.hashes!=='object'||Array.isArray(manifest.hashes)||!Object.keys(manifest.hashes).length)throw Error('公開記録のファイル一覧が不正です。');
  const enabled=englishEnabled(directory),dataPaths=new Set(artifacts.expectedPaths),scoreAssets=require('../notes-score-build').approvedAssets(directory);
+ if(manifest.terms){
+  const {count,digest,samples}=manifest.terms;
+  if(!Number.isSafeInteger(count)||count<1||count>50000||!/^[a-f0-9]{64}$/.test(digest)||!samples||typeof samples!=='object'||!Object.hasOwn(samples,'mahler-search-app/terms/index.html'))throw Error('用語別ページの公開記録が不正です。');
+  for(const [file,hash]of Object.entries(samples)){
+   if(!/^(?:en\/)?mahler-search-app\/terms\/(?:index|schleppen)\.html$/.test(file)||(!enabled&&file.startsWith('en/'))||!/^[a-f0-9]{64}$/.test(hash))throw Error('用語別ページの検証対象が不正です。');
+  }
+ }
  for(const [file,hash]of Object.entries(manifest.hashes)){
   if(!/^[a-f0-9]{64}$/.test(hash)||file.includes('\\')||/[?%#:\x00-\x1f]/.test(file)||file.split('/').some(part=>!part||part==='..'||part.startsWith('.')))throw Error('公開記録に非公開または不正なパスがあります。');
   if(file.startsWith('en/')&&!enabled)throw Error('英語公開ゲートが閉じています。再開用公開記録に英語ファイルがあります。');

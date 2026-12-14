@@ -88,7 +88,9 @@ Notesの参照譜は実PDFの #page=N へ直接リンクします。同じ資料
 
 ## 公開URLと言語情報
 
-既存のルート sitemap.xml を維持し、通常sync-dataで日本語14URLと英語14URLを管理します。転送専用のhome.htmlとindex.html別名は掲載しません。日英の正規ページは各言語の自己canonicalと、head内の相互hreflang（ja/en、自己参照を含む）を共通生成処理で付けます。英語公開ゲートが閉じている場合は、英語sitemap項目と相互リンクを生成しません。英語データだけの更新は対応する英語ページのlastmodを更新し、日本語の更新日を動かしません。
+既存のルート sitemap.xml を維持し、通常の sync-data で日英各14件の基本URLと，各言語の見出し語索引・用語別URLを管理します．転送専用のhome.htmlとindex.html別名は掲載しません。日英の正規ページは各言語の自己canonicalと、head内の相互hreflang（ja/en、自己参照を含む）を共通生成処理で付けます。英語公開ゲートが閉じている場合は、英語sitemap項目と相互リンクを生成しません。英語データだけの更新は対応する英語ページのlastmodを更新し、日本語の更新日を動かしません。
+
+各言語の `mahler-search-app/terms/index.html` は全見出しへの静的なリンクを持ちます．用語集上部の「アルファベットから用語を探し」または「Select a letter」から開けます．個別ページは用語集と同じ見出しIDから生成し，既存の `dic.html#term-…` も引き続き利用できます．語形対応は公開済みの索引から取り込み，別綴りごとに独立したページは作りません．生成と公開時の照合は [開発者ガイド](DEVELOPER_GUIDE.md#term-pages) を参照してください．
 
 Googleの多言語ページ案内: https://developers.google.com/search/docs/specialty/international/localized-versions 。GSC登録・取得成功・インデックス採用はファイル公開とは別に確認します。
 

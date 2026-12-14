@@ -75,7 +75,8 @@ function updateSitemap(changed, today = new Date().toLocaleDateString('en-CA', {
     const file = 'sitemap.xml';
     const xml = fs.readFileSync(path.join(root, file), 'utf8');
     const next = require('../site-seo').updateSitemap(xml, changed, today, require('./bilingual').englishEnabled());
-    writeIfChanged(file, next);
+    const terms = require('../term-pages');
+    writeIfChanged(file, terms.termSitemap(next, terms.dictionaries()));
 }
 function publicFiles() {
     const bilingual = require('./bilingual');
@@ -99,8 +100,10 @@ function releaseManifest({ beforeWrite } = {}) {
     for (const file of publicFiles()) hashes[file] = scoreAssets.has(file)
         ? sha256(fs.readFileSync(path.join(root, file)))
         : sha256(normalizeText(fs.readFileSync(path.join(root, file), 'utf8')));
-    const releaseId = sha256(JSON.stringify(hashes));
-    const manifest = { schemaVersion: 1, releaseId, hashes };
+    const generator = require('../term-pages');
+    const terms = generator.buildTerms(generator.dictionaries());
+    const releaseId = sha256(JSON.stringify({ hashes, terms }));
+    const manifest = { schemaVersion: 1, releaseId, hashes, terms };
     require('./bilingual').assertReleaseManifest(manifest);
     const file = base + 'release.json', content = formatJson(file, manifest);
     if (beforeWrite) beforeWrite(file, content);

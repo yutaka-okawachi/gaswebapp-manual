@@ -90,6 +90,11 @@ async function verifyPages(slug, sha, credential, baseUrl, manifest) {
                 if (live.releaseId !== manifest.releaseId) throw new Error('公開ファイルの反映待ち');
                 // Check all text artifacts and the explicitly approved score image bytes.
                 const entries = Object.entries(manifest.hashes);
+                // All derived files were checked before upload. Also probe both live indices and representative entries.
+                if (manifest.terms) {
+                    if (live.terms?.digest !== manifest.terms.digest) throw new Error('用語別ページの反映待ち');
+                    entries.push(...Object.entries(manifest.terms.samples));
+                }
                 await forEachLimited(entries, 6, async ([file, hash]) => {
                         const response = await request(`${baseUrl}${file}?v=${manifest.releaseId}`);
                         if (/^mahler-search-app\/images\/score-pages\/.+\.(?:png|webp|jpg)$/.test(file)) {
