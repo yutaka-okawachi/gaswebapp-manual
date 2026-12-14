@@ -39,8 +39,30 @@ function packagePages(directory) {
     const sitemap = normalizeText(read(directory, 'sitemap.xml').toString('utf8'));
     assert.equal(generator.termSitemap(sitemap, sources), sitemap, 'Stale term sitemap');
     assert(manifest.terms, 'Missing term receipt');
-    const built = generator.buildTerms(sources, directory);
+    // Jekyll runs in a container. Its output directories can be owned by a
+    // different UID. Assemble in a fresh sibling owned by the Actions runner.
+    const target = path.resolve(directory);
+    const stage = fs.mkdtempSync(path.join(path.dirname(target), '.pages-build-'));
+    fs.cpSync(target, stage, {
+        recursive: true,
+        filter(file) {
+            const stat = fs.lstatSync(file);
+            assert(stat.isDirectory() || stat.isFile(), 'Unexpected Pages input type: ' + file);
+            return true;
+        }
+    });
+    const built = generator.buildTerms(sources, stage);
     assert.deepEqual(built, manifest.terms, 'Derived pages differ from sync-data');
+    assert.equal(verifyArtifact(stage), count);
+    // Only _site is uploaded. Keep the original alongside it until runner cleanup.
+    const original = stage + '-original';
+    fs.renameSync(target, original);
+    try {
+        fs.renameSync(stage, target);
+    } catch (error) {
+        fs.renameSync(original, target);
+        throw error;
+    }
     return count + built.count;
 }
 if (require.main === module) {
