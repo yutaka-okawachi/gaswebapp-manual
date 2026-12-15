@@ -13,6 +13,20 @@
 | 集計・JSON API | `gaswebapp-manual`（本リポジトリ） | `src/dashboard_analytics.js` |
 | 表示・入力検証・Sites公開 | `sites-plugin-sites-openai-bundled` | `app/dashboard-data.ts`、`app/page.tsx`、`app/globals.css` |
 
+<a id="web-term-entries"></a>
+
+#### Web検索から直接開かれた用語
+
+1. 画面上部で「全体」「日本語版」「英語版」と，直近7日・30日・90日・180日のいずれかを選びます．
+2. 「02 どこから訪れたか」で「主な訪問元」の下を見ます．この欄には選択した期間が適用されます．上の訪問経路のグラフは直近12か月です．
+3. Google・Bing・その他の訪問数と見出し語別の内訳を確認します．「全体」では日英の同じ用語をまとめます．最初に上位10件を表示し，続きがあれば最大50件まで開けます．合計には順位外の用語も含みます．現在の見出し語と照合できなかった訪問は合計に含め，件数を別記します．
+
+例えば，Googleの自然検索から最初に `schleppen` の用語別URLへ入り，一覧でその項目が自動で開いたら，`schleppen` に1訪問を数えます．続けて `langsam` を開いても，そちらには加算しません．検索結果から一覧の先頭へ来て自分で項目を開いた場合も対象外です．
+
+ここで分かるのは訪問先の見出し語です．Googleに入力された語句はSearch Consoleの「検索パフォーマンス」，サイト内の用語検索は「04 検索された用語」で確認します．GA4が自然検索と判定した訪問だけが対象です．広告やブックマークなど別の経路に分類された訪問，管理者モードでの確認は含みません．検索サービス側のクリック数とは差が出る場合があります．
+
+2026年12月15日の計測開始前の訪問は復元できません．「まだ記録されていません」は該当する記録が0件です．「取得できませんでした」「まだ届いていません」は件数不明です．GA4の処理時間に加え，集計には最長15分のキャッシュがあります．
+
 #### 認証方式の初回移行（公開前に必要）
 
 GAS、Sites、秘密設定の本番反映は以下の順序で行います。画面からGASへ直接GETする旧版を残したままGASだけを先に更新すると、ダッシュボードの新規取得が失敗します。検索ページの検索処理は影響を受けません。
@@ -20,7 +34,7 @@ GAS、Sites、秘密設定の本番反映は以下の順序で行います。画
 1. 管理用 `GAS_SECRET_TOKEN` と異なる、暗号学的にランダムな32文字以上の値を専用の `DASHBOARD_API_TOKEN` として用意します。同じ値をGASのスクリプトプロパティ、Sitesの非公開ランタイム設定、PCのGit対象外 `.env` に設定します。値をソース、`.openai/hosting.json`、公開マニュアル、チャット、URLへ記載しません。未設定・短すぎる値・管理用トークンの流用は拒否されます。
 2. Sites側は `worker/index.ts` の `/api/dashboard`、サーバー専用 `app/dashboard-proxy.ts`、`app/page.tsx` の同一オリジン取得をまとめて更新します。今回の対応差分は [dashboard-sites-security.patch](../scripts/dashboard-sites-security.patch) です。適用元はSitesソース `53b50f142d2841bc1a261dc7e008b6d593d0ace3` です。別の版に適用するときは `git apply --check` と内容確認を先に行い、最新変更を上書きしません。
 3. Sites側で `npm test` と `npx tsc --noEmit` を通します。既存の所有者限定アクセスを維持したまま、**Sitesを先に公開**します。新しいプロキシは旧GASにもPOSTできるため、GASを切り替えるまでの表示を維持できます。ただし旧GASの認証なしAPIは、この段階では閉じていません。
-4. その後、通常の `sync-data` でGAS・公開サイトを更新します。7・30・90・180日、全体・日本語・英語の取得、所有者の表示、Sitesへの匿名アクセス拒否、GASへのトークンなしGET/POSTの `UNAUTHORIZED` を確認します。
+4. その後，公開する差分を確認し，`.\sync-data.ps1 -Mode Auto` でGAS・公開サイトを更新します．7・30・90・180日、全体・日本語・英語の取得、所有者の表示、Sitesへの匿名アクセス拒否、GASへのトークンなしGET/POSTの `UNAUTHORIZED` を確認します。
 5. `DASHBOARD_API_TOKEN` 未設定では通常同期は公開前に停止します。`-Mode Check` は秘密設定や本番接続を必要とせず、ローカルの組み立て・テストだけを行います。Check成功は認証移行の本番完了を意味しません。
 
 GASの `ContentService` はエラーでもHTTP 200を返すため、HTTPコードだけで認証成功を判定しません。GASの拒否応答は `error.code=UNAUTHORIZED`、`httpStatus=401` です。Sitesプロキシは未認証をHTTP 401、GAS取得・検証失敗をHTTP 502に変換し、上流の本文や例外情報を公開しません。GETのURLへトークンを書いてもGASは認証しません。
@@ -29,12 +43,9 @@ API契約の現在値は、`src/dashboard_analytics.js` の `DASHBOARD_SCHEMA_VE
 
 #### 通常のデータ更新
 
-本リポジトリで`.\sync-data.ps1 -Mode Auto` を実行します。サイトの変更と同時でも最新シートを取得します。固定GAS APIのURLが変わらない限り、**ダッシュボードをSitesへ再公開する必要はありません**。
+シートだけを編集した日は，作業フォルダの差分を確認し，**`.\sync-data.ps1` または `02_RUN_SYNC.bat` を1回実行**します．日英の用語集・用語別URL・サイトマップの更新からPagesの公開確認までを行います．同期完了の表示を確認してください．ダッシュボードの再公開や集計開始の操作は不要です．
 
-1. 実行前に `git status --short` で意図しない変更がないことを確認します。
-2. `.\sync-data.ps1` を実行します。
-3. GitHub Pages の公開確認と同期完了の表示を確認します。辞書・サイトのデータだけを更新した場合、ダッシュボード API 検査は省略されます。
-4. 所有者アカウントでダッシュボードを再読み込みし、「最終更新」と主要な値を確認します。
+引数なしは `DataOnly` です．手動変更したサイトやGASも公開するときは，対象を確認して `.\sync-data.ps1 -Mode Auto` を使います．旧指定の `-Mode Data` は `Auto` と同じ扱いです．
 
 検索数・閲覧数・実例クリック数・「実例を見る」の表示時間・訪問経路・継続利用はGA4 Data APIの集計です。スプレッドシートの「検索履歴」タブを編集しても、これらの利用状況集計は直接変更されません。「Notes」タブは検索語の訳語補完に利用され、変更内容は `mahler-search-app/data/dic_notes.json` と生成済み `mahler-search-app/dic.html` に反映されます。`dic.html` と `data/` は生成物なので、永続的な修正はスプレッドシートまたはGAS側の生成元へ入れてください。
 
@@ -58,6 +69,7 @@ API契約の現在値は、`src/dashboard_analytics.js` の `DASHBOARD_SCHEMA_VE
 
 ```powershell
 node scripts/test-dashboard-analytics.js
+node scripts/test-dashboard-term-entries.js
 node --check src/dashboard_analytics.js
 git diff --check
 ```
@@ -72,7 +84,7 @@ $gasWebAppUrl = Read-Host '既存の固定GAS WebアプリURL'
 通常同期と同じ公開確認でAPI検査を**強制**する場合は，次のオプションも使えます．既存の`.env`やGASプロパティを書き換えず，API検査を実行します．
 
 ```powershell
-.\sync-data.ps1 -Mode Data -VerifyDashboard
+.\sync-data.ps1 -VerifyDashboard
 ```
 
 検査が失敗した場合は，Pages公開が済んでいても同期は未完了として保留されます．失敗したまま認証情報を再発行・上書きしないでください．7日ごとの再検査は問題の早期検出を目的とするもので，Git管理外の設定変更を即時に検出できる保証ではありません．
@@ -143,7 +155,7 @@ GAS APIの更新とSitesの公開は別作業です。どちらか一方の成�
 
 ### 日本語版・英語版の切替（schemaVersion 9）
 
-- APIの `language=all|ja|en` で表示対象を指定します。省略時は `all`、未知の値や文字列以外は `INVALID_LANGUAGE` です。Sites側の例は `/api/dashboard?period=30&language=en` です。GASには `api`、`period`、`language`、`dashboardToken` をJSON本文でPOSTします。認証確認を入力期間・言語の検証やキャッシュ参照より先に行います。応答schemaVersionは9のままで、集計項目は変更しません。
+- APIの `language=all|ja|en` で表示対象を指定します。省略時は `all`、未知の値や文字列以外は `INVALID_LANGUAGE` です。Sites側の例は `/api/dashboard?period=30&language=en` です。GASには `api`、`period`、`language`、`dashboardToken` をJSON本文でPOSTします。認証確認を入力期間・言語の検証やキャッシュ参照より先に行います。用語別の自然検索集計は，schemaVersion 9の任意項目として追加しています．
 - 閲覧、用語、作品、検索方法、実例表示、表示時間、都市は実際に利用したページの言語で分類します。端末やブラウザの言語、アクセス元の国から推定しません。言語情報のない過去イベントは全体集計に残し、日英どちらかへ推定配分しません。
 - 訪問経路（02）は、そのセッションの `landingPage` を基準に分類します。継続利用（08）はユーザープロパティ `gmt_initial_language` を基準に分類し、別言語での再訪も含みます。
 - `mahler-search-app/js/analytics.js` が、計測を許可された公開サイトで最初に開いた言語を端末に保存し、GA4の同名プロパティへ送信します。管理者端末、ローカルプレビュー、ストレージを利用できない端末では新しい分類を送りません。個人識別子や検索語を追加しません。
@@ -156,6 +168,12 @@ GAS APIの更新とSitesの公開は別作業です。どちらか一方の成�
 - キャッシュは期間と言語ごとに分離します。新画面はschema 5〜8の全体表示も受け付けますが、言語別の要求に旧APIの全体応答が返った場合はエラーにします。公開順序は「新画面（旧API互換）」→「GAS・計測コード」の順にそろえ、両方の公開後に日英切替を確認します。
 
 必須キーは `schemaVersion`、`period`、`updatedAt`、`range`、`granularity`、`daily`、`previous`、`searchSummary`、`searchMethods`、`retention`、`pageTrends`、`acquisition`、`pages`、`dictionaryExampleMoves`、`dictionaryExamplePerformance`、`terms`、`works`、`cities` です。型・値の制約は `scripts/dashboard-api-check.ps1`、計算方法は `src/dashboard_analytics.js` とそのテストを正本とします。
+
+### 用語別URLからの訪問の集計条件
+
+- `sessionDefaultChannelGroup` が `Organic Search` で，日英いずれかの用語別URLを最初に開いた訪問を対象にします．`dictionary_term_open` が記録された `pagePath` と `landingPage` が一致する行の `sessions` を集計します．`dic.html` やそのページ内リンク，旧索引の `terms/index.html` は含めません．
+- `sessionSource` からGoogle・Bing・その他に振り分けます．公開時と同じ規則でURLとNotesの見出しを対応させ，例えば `abdaempfen` は `abdämpfen` と表示します．譜例部分は `[…]` と表示します．
+- `dictionaryEntries` は `google`，`bing`，`other`，`unmapped` と `terms` を返します．`terms` の各行は `term`，`google`，`bing`，`other` です．`unmapped` は内数です．集計不能は `null`，旧応答では項目自体がない場合があります．空のランキングと区別します．
 
 ### GA4・GAS設定の引き継ぎ確認
 
@@ -202,7 +220,7 @@ GAS APIの更新とSitesの公開は別作業です。どちらか一方の成�
 
 ### 閲覧数
 
-- `daily[].views` は、対象の13種類のページの `page_view` 合計とする。用語集の閲覧数は `pages` の `/gaswebapp-manual/mahler-search-app/dic.html` から取得する。
+- `daily[].views` は対象13種類の `page_view` の合計です．`pages` の用語集には日英の一覧と用語別URLの閲覧を，指定言語に応じてまとめます．用語別URLで一覧を読み込んでも，追加のページビューは送りません．
 - ページ別の `pages[].views` は、それぞれのページの `page_view` 数とする。
 
 ### 「実例を見る」から検索結果が表示された回数
@@ -242,6 +260,8 @@ GAS APIの更新とSitesの公開は別作業です。どちらか一方の成�
 
 ### 用語別集計
 
+「04 検索された用語」の対象はサイト内の検索です．検索エンジンからの訪問は[Web検索から直接開かれた用語](#web-term-entries)を参照してください．
+
 - 検索総数にはすべての検索形式を含める。
 - `terms` と `topTerms` には、用語入力による検索だけを含める。
 - `terms` と `topTerms` は `view_search_results` だけを対象とし、
@@ -273,7 +293,7 @@ GAS APIの更新とSitesの公開は別作業です。どちらか一方の成�
 公開前にGA4のイベントスコープのカスタムディメンションとして `work_id` と
 `work_title` を登録する。登録前にschemaVersion 7のGAS APIを公開すると作品レポートの
 取得に失敗するため、公開順序は「GA4の2項目を登録」→「schemaVersion 7を受け取れる
-Sitesを公開」→「通常の `sync-data` でサイト計測とGAS APIを公開」とする。既存の
+Sitesを公開」→「`.\sync-data.ps1 -Mode Auto` でサイト計測とGAS APIを公開」とする。既存の
 schemaVersion 5・6を受け取ったSitesは、作品ランキングを空欄として表示し、ほかの集計を
 継続する。
 

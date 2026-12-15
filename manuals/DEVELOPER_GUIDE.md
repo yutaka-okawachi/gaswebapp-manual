@@ -344,7 +344,18 @@ GM，Notesの順に処理するため，両タブ一括の原子性はありま�
 1. `https://yutaka-okawachi.github.io/robots.txt` がHTTP 200で取得でき、`Sitemap:` 行が正しいこと
 2. `https://yutaka-okawachi.github.io/gaswebapp-manual/sitemap.xml` がHTTP 200で取得でき、掲載URLが正しいこと
 
-Google Search Consoleへ `robots.txt` を登録したり、ルート用リポジトリのために新しいプロパティを追加したりする作業はありません。既存のサイトマップが「成功」なら、そのままで構いません。未登録または「取得できませんでした」の場合だけ、既存プロパティの「サイトマップ」から上記のサイトマップURLを1回送信し、後日ステータスを確認します。通常のページ更新ごとに再送信する必要はありません。
+<a id="search-checks"></a>
+
+#### Bing と Google の確認
+
+対象は `https://yutaka-okawachi.github.io/gaswebapp-manual/` です．この範囲に `/en/` も含まれます．日英共通の[サイトマップ](https://yutaka-okawachi.github.io/gaswebapp-manual/sitemap.xml)は通常同期で更新します．言語別・用語別の手動送信や `robots.txt` の登録は不要です．トップの `msvalidate.01` と `google-site-verification` は所有権確認用に維持します．
+
+| 確認先 | 2026年12月15日の記録 | 次の判断 |
+|---|---|---|
+| [Bing Webmaster Tools](https://www.bing.com/webmasters/sitemaps?siteUrl=https://yutaka-okawachi.github.io/gaswebapp-manual/) | 所有権確認済み．サイトマップは `Success`，画面は2.5K，公開XMLは日英計2,546件 | 登録済みのため再送不要．掲載状況はURL検査で個別に確認する |
+| [Google Search Console](https://search.google.com/search-console/index?resource_id=https%3A%2F%2Fyutaka-okawachi.github.io%2Fgaswebapp-manual%2F) | サイトマップは「取得できませんでした」．これまで複数回送信して一度も成功していない | 新しいエラー情報や配信条件の変更があるまで再送信や同じ確認を繰り返さない．公開XMLの取得や個別の公開URLテストが成功しても，サイトマップの取得成功とは区別する |
+
+掲載状況を調べるときは，[日本語版の schleppen](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) と [英語版の schleppen](https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/schleppen.html) を例に，各サービスのURL検査で登録状況を確認します．公開URLのテストで読み取れても，登録や検索結果での表示が保証されるわけではありません．検索実績はページURLに `/mahler-search-app/terms/` を含むものに絞り，実際に見出しが開いた訪問は[ダッシュボード](DASHBOARD_GUIDE.md#web-term-entries)で確認します．
 
 ### 4-2. パフォーマンス向上 (PageSpeed Insights 対応)
 * **フォントの最適化**: ページ読み込み時の LCP（最大コンテンツ描画）遅延を防ぎ、ページ間の見た目を統一するため、トップページ、6つの検索ページ、2つのあらすじページ、用語集では、ページ冒頭の説明、HOMEの各カード内の説明・一覧と注意書き、利用案内、特殊文字の入力方法を案内する枠に、システムのゴシック体を指定しています。共通化できる説明要素には `.page-description` を使用し、「作品を選択」「楽器を選択」などの操作系見出しも同じゴシック体に統一します。用語集の説明文は `src/generate_dic_html.js` を正本とし、生成物の `mahler-search-app/dic.html` は直接編集しません。検索結果と用語検索入力窓は対象外とし、ドイツ語はLora、日本語訳は明朝体を維持します。
@@ -394,7 +405,7 @@ https://yutaka-okawachi.github.io/gaswebapp-manual/?admin=1
 ページ右下に次の表示が出れば有効です．
 
 ```text
-管理者モード：解析・検索記録 OFF
+管理者モード：計測・検索記録 OFF
 ```
 
 `https://yutaka-okawachi.github.io/gaswebapp-manual/index.html?admin=1` を開いても，同じように管理者モードを有効にできます．サイトのルートから設定する上記の形式を通常の案内に使用します．
@@ -406,7 +417,7 @@ https://yutaka-okawachi.github.io/gaswebapp-manual/?admin=1
 ### 5-3. PC の Chrome と Edge を両方除外する場合
 
 1. Google Chrome を開き，上記 `?admin=1` URL を開きます．
-2. 右下に「管理者モード：解析・検索記録 OFF」と表示されることを確認します．
+2. 右下に「管理者モード：計測・検索記録 OFF」と表示されることを確認します．
 3. Microsoft Edge を開き，同じ `?admin=1` URL を開きます．
 4. Edge 側でも同じ表示を確認します．
 
@@ -423,7 +434,7 @@ Wi-Fi とモバイル回線を切り替えても設定は維持されます．IP
 管理者モードを有効にしたブラウザで検索を1回実行し，次を確認します．
 
 1. 検索結果は通常どおり表示される．
-2. 画面右下に「管理者モード：解析・検索記録 OFF」が表示される．
+2. 画面右下に「管理者モード：計測・検索記録 OFF」が表示される．
 3. 検索通知メールが届かない．
 4. スプレッドシートの「検索履歴」に新しい行が追加されない．
 5. GA4 のリアルタイム画面に当該ブラウザ由来のアクセスが現れないことを確認する．
@@ -610,6 +621,8 @@ RW・RSの「場面から検索」で選択肢が全一幕だけの場合は、�
 用語別URLのHTMLには対象の解説を収録し，同じ言語の `../dic.html` を読み込んで一覧を組み立てます．URLと正規URLを保ったまま目的の項目まで移動します．ほかの解説は各項目が開いた時に組み込みます．一覧の取得失敗やJavaScript無効時にも対象語の解説と `dic.html#term-…` へのリンクが残ります．
 
 #### 用語別URLのGA4確認
+
+[Web検索から直接開かれた用語](DASHBOARD_GUIDE.md#web-term-entries)では，自然検索から最初に訪れた用語別URLと，実際に見出しが開いたURLを照合します．次のイベント数には他の訪問経路も含まれます．
 
 - 検索からの訪問は「ランディング ページ」で `/mahler-search-app/terms/` を含むURLを絞り，「セッションの参照元 / メディア」を追加します．例として `google / organic` と `bing / organic` を確認します．用語別URLを直接開いた場合やサイト内の移動もあるため，すべての閲覧が検索流入とは限りません．検索語はSearch Consoleの「検索パフォーマンス」で確認します．
 - 「コンテンツ グループ」は用語別URLが `dictionary_term_ja` と `dictionary_term_en`，一覧が `dictionary_list_ja` と `dictionary_list_en` です．初回のページビューにはGoogleタグの自動計測を使います．一覧の読み込みによって追加のページビューを送る処理はありません．
