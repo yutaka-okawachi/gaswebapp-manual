@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "releaseId": "cbcea8a363d7b82fe9bfe4177ba53f008947d67947afb4dd54eacc093f33e754",
+  "releaseId": "d02b981c06f94d8070c6d01e6e034f1d9ef751e8332abd880c9b359ddfce7990",
   "hashes": {
-    "en/index.html": "3695d9f8713bf1e5dfb0e96c36e1460318863b57e957536f4b34d30ecfa00d4f",
+    "en/index.html": "8f1de330b3b150cf7abce5db871e949004a87a0517803d76b14dd57d236dd609",
     "en/license.html": "2411ac7db280c16293c469ac61db076e8f4bf7bf158b0be9788edd5670a7da0e",
     "en/mahler-search-app/css/common.css": "96724ab1e7a416fa2c37fee33abacc618c2a5326384dd5f7d11b1e08fda95908",
     "en/mahler-search-app/css/common_terms.css": "30f34aafa29c8c7f63e805717d26e03e438c61e9d71598094ec6032ad0eee666",
@@ -85,7 +85,7 @@
     "en/mahler-search-app/rw_terms_search.html": "563c34a2d34363af72ec69d73161a2324a2f0b633d9126d2547cfdc8e8c9f42c",
     "en/mahler-search-app/terms_search.html": "0fc0b8f8d6047cae6bbd3250d219a304b6c83aa9f1208b00b8af1e60f2ed29e7",
     "en/privacy.html": "8f88969e7e556d2b3de443c42ded92bf1ef02dce53ebc74fc77ace52cd3e71ba",
-    "index.html": "ee56eddc175bdf0d496a5a2d6875c82cb8114697da724590d2f3a22ecc2f4779",
+    "index.html": "9bb6275f006f996e5c048ccce485b3074e6f2fa23085ce16f49e63db70aa5ed0",
     "license.html": "8d0d33cec349c5c8a64d9b535cc1baa28f5b5a2a33b92cf1552d5950ec8508d4",
     "mahler-search-app/css/common.css": "96724ab1e7a416fa2c37fee33abacc618c2a5326384dd5f7d11b1e08fda95908",
     "mahler-search-app/css/common_terms.css": "30f34aafa29c8c7f63e805717d26e03e438c61e9d71598094ec6032ad0eee666",
