@@ -21,7 +21,9 @@ assert(filename('term-' + 'a'.repeat(400)).length < 100);
 assert.throws(() => parseEntries(sources[0].html.replace('class="row"', 'class="missing"')), /Missing term heading or group|Incomplete/);
 const summary = buildTerms(sources);
 assert.equal(summary.count, sources.reduce((sum, s) => sum + s.entries.size + 1, 0));
-assert.equal(summary.count, urls.filter(url => url.includes('/terms/')).length);
+// One redirect per language is verified at publish time but is not a sitemap entry.
+assert.equal(summary.count - sources.length, urls.filter(url => url.includes('/terms/')).length);
+assert(!urls.some(url => url.endsWith('/terms/index.html')));
 assert.throws(() => assertReleaseManifest({ hashes: { 'index.html': 'b'.repeat(64) },
     terms: { ...summary, samples: { ...summary.samples, '../bad': 'a'.repeat(64) } } }), /検証対象/);
 for (const source of sources) {
@@ -30,16 +32,29 @@ for (const source of sources) {
         const text = fs.readFileSync(path.join(root, lang === 'en' ? 'en' : '', page || 'index.html'), 'utf8');
         assert(text.includes('<html lang="' + lang + '">'), page);
     }
-    assert(html.indexOf('href="terms/index.html"') < html.indexOf('id="listContainer"'));
+    assert(!html.includes('href="terms/'), 'No additional links in the full dictionary');
     const view = shell(source);
     const directory = siteUrl + prefix + 'terms/';
-    const list = view.indexPage();
-    assert.equal((list.match(/<li><a lang="de" href=/g) || []).length, entries.size);
-    const links = new Set(Array.from(list.matchAll(/<li><a lang="de" href="([^"]+)"/g), m => m[1]));
+    const redirect = view.legacyRedirect();
+    assert(redirect.includes('http-equiv="refresh" content="0;url=../dic.html"'));
+    assert(redirect.includes('rel="canonical" href="' + siteUrl + prefix + 'dic.html"'));
+    assert(!redirect.includes('term-index') && !redirect.includes('<li>'));
+    const ordered = [...entries.values()];
+    const links = new Set(ordered.map(entry => entry.file));
     const paths = new Set(urls);
-    for (const entry of entries.values()) {
-        assert(links.has(entry.file) && paths.has(directory + entry.file));
+    for (const [i, entry] of ordered.entries()) {
+        assert(paths.has(directory + entry.file));
         const output = view.entryPage(entry);
+        assert(!/index\.html#letter-|見出し語索引|Alphabetical index/.test(output));
+        assert(output.includes('href="../dic.html#letter-' + entry.letter + '"'));
+        assert.equal(output.match(/<a rel="prev" href="([^"]+)"/)?.[1], ordered[i - 1]?.file);
+        assert.equal(output.match(/<a rel="next" href="([^"]+)"/)?.[1], ordered[i + 1]?.file);
+        const head = output.slice(0, output.indexOf('</head>'));
+        const image = entry.row.split('</dfn>')[0].match(/<img\b[^>]*\balt="([^"]+)"/);
+        if (image) {
+            assert(head.includes('[…]') && !head.includes(image[1]), 'Image alt leaked into metadata: ' + entry.id);
+            assert(output.includes(image[0]), 'Missing notation or alt: ' + entry.id);
+        }
         assert(output.includes('<div class="row accordion-open" id="' + entry.id + '"'));
         assert(output.includes('href="../dic.html#' + entry.id + '"'));
         assert(output.includes('rel="canonical" href="' + directory + entry.file + '"'));
@@ -64,4 +79,4 @@ for (const source of sources) {
         assert(!output.includes('hasDefinedTerm'));
     }
 }
-console.log('Verified both term indices, content, alternate links, scores, slugs, public links and manifest samples.');
+console.log('Verified bilingual redirects, entry navigation, metadata, scores, slugs, public links and manifest samples.');

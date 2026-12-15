@@ -12,6 +12,15 @@ for (const file of seo.pagePaths.map(file => file || 'index.html')) for (const l
     const closed = seo.decorateHtml(result, { file, language: 'ja', englishEnabled: false });
     assert(!closed.includes('hreflang=')); assert(!closed.includes('/en/'));
 }
+for (const [language, label] of [['ja', 'アルファベットから用語を探し'], ['en', 'Select a letter']]) {
+    const options = { file: 'mahler-search-app/dic.html', language, englishEnabled: true };
+    const page = text => raw.replace('Content', '<p class="page-description">' + text + '</p>');
+    const original = seo.decorateHtml(page(label), options);
+    const legacy = page('<a href="terms/index.html" style="color:inherit" title="Index">' + label + '</a>');
+    assert.equal(seo.decorateHtml(legacy, options), original);
+    assert(original.includes('<p class="page-description">' + label + '</p>'));
+    assert.equal(seo.decorateHtml(original, options), original);
+}
 for (const file of ['mahler-search-app/home.html', 'mahler-search-app/index.html']) {
     const result = seo.decorateHtml(raw, { file, language: 'en', englishEnabled: true });
     assert(result.includes('<html lang="en">'));
@@ -34,5 +43,5 @@ const terms = require('./term-pages');
 const sources = terms.dictionaries();
 const refreshed = seo.updateSitemap(actual, [], '2026-10-20', true);
 assert.equal(terms.termSitemap(refreshed, sources), actual);
-assert.equal((refreshed.match(/<loc>/g) || []).length, 28 + sources.reduce((n,s) => n + s.entries.size + 1, 0));
+assert.equal((refreshed.match(/<loc>/g) || []).length, 28 + sources.reduce((n,s) => n + s.entries.size, 0));
 console.log('Bilingual SEO: 14 reciprocal canonical/hreflang pairs, redirect aliases, idempotent sitemap including dictionary entries, language-scoped data dates, closed publication gate and preserved Japanese entries passed.');

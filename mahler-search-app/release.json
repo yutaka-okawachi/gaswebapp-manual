@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "d80127ccd7eb2e1b96217f96c2b983512883b9d31be3c28b393fe7ef8ebfbee4",
+  "releaseId": "2161ed60aeb098c72884a0b899ccf4f6ed164659bafa57e1377f8064746b86c7",
   "hashes": {
     "en/index.html": "3695d9f8713bf1e5dfb0e96c36e1460318863b57e957536f4b34d30ecfa00d4f",
     "en/license.html": "2411ac7db280c16293c469ac61db076e8f4bf7bf158b0be9788edd5670a7da0e",
@@ -64,7 +64,7 @@
     "en/mahler-search-app/data/rs_scenes.json": "7fcb51e60ee210d205c788b8e074ae8e03766f784f45802bb68cfecb3db56703",
     "en/mahler-search-app/data/rw_scenes.json": "010268b49a836548d43dcb25b9f883bb365a22d2244917fefa4c4858ad0abd65",
     "en/mahler-search-app/data/whom_list.json": "01ec2bf08b408c1625703f5bf2f3834c5bc928cb13b899fb6db87a1d81282290",
-    "en/mahler-search-app/dic.html": "b9e35782d6d8a57570950665316f6f6e957349df1c5123b91548e5b827627aea",
+    "en/mahler-search-app/dic.html": "d10b7d6d933001b385ddec2da02e367e4937a45f1d724b8eb9813f9cd153189c",
     "en/mahler-search-app/home.html": "118af14b953ded482a78bf3abfaf13baff900b549fe48c15930e6f80f2120589",
     "en/mahler-search-app/index.html": "59ce3c19c61cc1aded0e8dc3064050b698a2bb22c5ef32f6bc47e1cb938dcf1a",
     "en/mahler-search-app/js/analytics.js": "dc32428889eaa17b814e28fb7f15c46cfcc9fb716a91f9656df51afe8864325a",
@@ -147,7 +147,7 @@
     "mahler-search-app/data/rs_scenes.json": "a980504cc562139eefd611ba0ec3def24861fb1eac6c31c9dcc56c5a9b5138ff",
     "mahler-search-app/data/rw_scenes.json": "cc72ce69726c9fe69c9b25d082956e93c61cf976a72e2d8f71ddcc4d42493ae4",
     "mahler-search-app/data/whom_list.json": "5dad18742dee5e56caf15f90f80cd754da59ce8aa204f4d389d4ad0260051e4b",
-    "mahler-search-app/dic.html": "2e1fba0813395907669a356291eae5db8fa0a87a3bad8024e81fb4dd184e3c8a",
+    "mahler-search-app/dic.html": "a4777555beee81048df4836c5c2bf9dfc56a9a1ae3e486708f70ac5eac3f441f",
     "mahler-search-app/home.html": "0f5bdff34c68ffe6ab6d7aa0fe2d580f4af1f2e5c124a57dfa9f25dcc55c033a",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-10-0.png": "3fb8ce0618c0011df245ea89f4f16dda033dee8b5c50ca3041a551acad31f305",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-101-0.png": "c6a11e3af738dce9767ee6dd438705683910de0c3550e7dc5aa200b28999ef9f",
@@ -249,16 +249,16 @@
     "mahler-search-app/terms_search.html": "3de37426dea23e780879095503628f6f0dfd0d8ea497fe4eb04e21a8e2cfd7a8",
     "privacy.html": "5551fd00320eb731d275835128b0b07e9a818dc70327febccacb83da8835645a",
     "robots.txt": "f8e564433b1070c88c346790607f4e5be1e23bb9e605359e0347f3c87855183f",
-    "sitemap.xml": "4fa374ddaf0bd5f244e5930b4929159a0e914a3a7e220674c14a05ba2229dbb3"
+    "sitemap.xml": "2c0376b6420ceb35a8380d1435745776f2de97de141d3018dea21452dfe61c56"
   },
   "terms": {
     "count": 2520,
-    "digest": "b64e3392adef5bd4ad90c58065123af91dc6931e99d0fbad68684acf24657c82",
+    "digest": "5359662ee7a4160e14a9132d8f641b3031b9c931a6664af9e0ce4bc69ea7df22",
     "samples": {
-      "mahler-search-app/terms/index.html": "db833fbc4f3879a6d5d6637df8067a9de68914863ec28a988dcee71390b0e07c",
-      "mahler-search-app/terms/schleppen.html": "c815f6857e44bdac6c8a5c700ef754d1b6abca60a08369c736bbd98f3ecaf267",
-      "en/mahler-search-app/terms/index.html": "4a0cb87f68136c4688b89d27f40330d314c14ad72848d5f378ea8d8e6e970f97",
-      "en/mahler-search-app/terms/schleppen.html": "521471ec00edffd0a1786b714b971c7b29e72cbe41d3fd784c1e0f496d53fa87"
+      "mahler-search-app/terms/index.html": "fee1160f4f9036463083fbbe3a395016261225c6456a76431ddd38f5313c8741",
+      "mahler-search-app/terms/schleppen.html": "45357bfdfea299b5458732fe65c6d645453c5deab35d2f7f1434817c343af0f7",
+      "en/mahler-search-app/terms/index.html": "f8f22832beeb21abeb868a5bb6d64ebd34a43e186140d9a602c1383293421453",
+      "en/mahler-search-app/terms/schleppen.html": "d05393ea0648805a615563c48856905ec3afe766de1bdb721e7b825d7c19c351"
     }
   }
 }

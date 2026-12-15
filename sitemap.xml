@@ -196,7 +196,6 @@
     <priority>0.3</priority>
   </url>
   <!-- term-pages:start -->
-  <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/index.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/ab.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/abdaempfen.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/abermals.html</loc></url>
@@ -1456,7 +1455,6 @@
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/3-teilig.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/4tel-note-im-jagdthema-laenger.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/5-volle-takte-lang.html</loc></url>
-  <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/index.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/ab.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/abdaempfen.html</loc></url>
   <url><loc>https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/abermals.html</loc></url>

@@ -21,12 +21,10 @@ function decorateHtml(html, options = {}) {
     const language = options.language === 'en' ? 'en' : 'ja';
     html = html.replace(/<html\b([^>]*)>/i, (_, attrs) =>
         '<html lang="' + language + '"' + attrs.replace(/\s+lang=["'][^"']*["']/i, '') + '>');
-    // Keep the existing copy and controls. Expose a normal link before the large list.
-    if (options.file === 'mahler-search-app/dic.html' && !options.local && !html.includes('href="terms/index.html"')) {
-        const label = language === 'en' ? 'Select a letter' : 'アルファベットから用語を探し';
-        const title = language === 'en' ? 'Alphabetical index of individual entries' : '見出し語別の索引を開く';
+    // A site-only rebuild may reuse a dictionary published with the old index link.
+    if (options.file === 'mahler-search-app/dic.html') {
         html = html.replace(/<p class="page-description"[^>]*>[\s\S]*?<\/p>/, intro =>
-            intro.replace(label, '<a href="terms/index.html" style="color:inherit" title="' + title + '">' + label + '</a>'));
+            intro.replace(/<a href="terms\/index\.html"[^>]*>([^<]+)<\/a>/, '$1'));
     }
     const tag = '<link rel="canonical" href="' + canonical + '">';
     const canonicalPattern = /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi;

@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const { root, sha256, normalizeText } = require('./sync/core');
 const { siteUrl } = require('./site-seo');
 const base = 'mahler-search-app/';
-const index = 'terms/index.html';
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 function plain(html) {
     const entities = { amp: '&', quot: '"', lt: '<', gt: '>', '#39': "'", nbsp: ' ' };
-    return html.replace(/<img\b[^>]*?\balt="([^"]*)"[^>]*>/gi, ' $1 ')
+    // Keep images and accessible descriptions in the rendered score. Omit them in text-only metadata.
+    return html.replace(/<img\b[^>]*>/gi, '[…]')
         .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')
         .replace(/&(amp|quot|lt|gt|#39|nbsp);/g, (_, key) => entities[key]).replace(/\s+/g, ' ').trim();
 }
@@ -54,7 +54,8 @@ function dictionaries(directory = root) {
         const prefix = (lang === 'ja' ? '' : 'en/') + base;
         const read = file => normalizeText(fs.readFileSync(path.join(directory, prefix, file), 'utf8'));
         const html = read('dic.html');
-        assert(html.includes('href="' + index + '"') && html.includes('<html lang="' + lang + '">'), 'Missing dictionary navigation or lang: ' + lang);
+        assert(html.includes('<html lang="' + lang + '">'), 'Missing dictionary lang: ' + lang);
+        assert(!html.includes('href="terms/index.html"'), 'Obsolete dictionary index link: ' + lang);
         const entries = parseEntries(html);
         if (sources.length) assert.deepEqual([...entries.keys()], [...sources[0].entries.keys()], 'Bilingual dictionary IDs differ');
         const forms = JSON.parse(read('data/dic_terms_index.json'));
@@ -66,8 +67,8 @@ function termSitemap(xml, sources) {
     const start = '  <!-- term-pages:start -->', end = '  <!-- term-pages:end -->';
     const clean = xml.replace(/  <!-- term-pages:start -->[\s\S]*?  <!-- term-pages:end -->\r?\n/g, '');
     const urls = sources.flatMap(({ prefix, entries }) =>
-        ['index.html', ...Array.from(entries.values(), e => e.file)].map(file =>
-            '  <url><loc>' + siteUrl + prefix + 'terms/' + file + '</loc></url>'));
+        Array.from(entries.values(), e =>
+            '  <url><loc>' + siteUrl + prefix + 'terms/' + e.file + '</loc></url>'));
     const next = clean.replace('</urlset>', () => [start, ...urls, end, '</urlset>'].join('\n'));
     assert(next.includes(start) && (next.match(/<loc>/g) || []).length <= 50000 && Buffer.byteLength(next) <= 50000000);
     return next;
@@ -79,7 +80,6 @@ function rebase(text) {
 function shell(source) {
     const { lang, html, prefix, entries, bilingual } = source;
     const en = lang === 'en', dictionary = en ? 'German Music Terms Dictionary' : 'ドイツ語の音楽用語集';
-    const label = en ? 'Alphabetical index' : '見出し語索引';
     const begin = html.indexOf('<nav class="breadcrumb"');
     const end = html.indexOf('<!-- Floating Alphabet Bar -->');
     const abbrStart = html.indexOf('<div id="abbrListContainer">');
@@ -88,12 +88,10 @@ function shell(source) {
         .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
         .replace(/<meta (?:property="og:(?:url|title|description)"|name="description")[^>]*>/g, '')
         .replace(/<title>[^<]*<\/title>/, ''));
-    const groups = new Map();
-    for (const entry of entries.values()) {
-        if (!groups.has(entry.letter)) groups.set(entry.letter, []);
-        groups.get(entry.letter).push(entry);
-    }
-    const letters = Array.from(groups.keys(), letter => '<a href="#letter-' + letter + '">' +
+    const ordered = [...entries.values()];
+    const positions = new Map(ordered.map((entry, i) => [entry.id, i]));
+    const letters = Array.from(new Set(ordered.map(entry => entry.letter)), letter =>
+        '<a href="../dic.html#letter-' + letter + '">' +
         (letter === 'OTHER' ? (en ? 'Other' : '数字・記号') : letter) + '</a>').join(' ');
     const after = rebase(html.slice(end))
         .replace(/<div id="alpha-floating-bar">[\s\S]*?<\/div>/,
@@ -101,8 +99,8 @@ function shell(source) {
     const abbr = html.slice(abbrStart, html.indexOf('<div id="abbrContent">', abbrStart));
     const abbreviations = [...html.slice(abbrStart, end).matchAll(/<div class="abbr-(?:row|title)"[^>]*data-abbr-id="([^"]+)"[^>]*>[\s\S]*?<\/div>/g)];
     const style = '<style>.entry-name{font:inherit;margin:0;padding:0;border:0;text-align:left;overflow-wrap:anywhere}' +
-        '.term-index{columns:15rem;list-style:none;padding:0 1.25rem 0 0}.term-index li{break-inside:avoid;padding:.25rem 0;overflow-wrap:anywhere}' +
-        '.term-index a,.entry-nav a{color:#174a8b}.entry-nav{font-size:.95rem;margin:1em 0}h2[id^="letter-"]{scroll-margin-top:70px}</style>';
+        '.entry-nav{display:flex;flex-wrap:wrap;gap:.5em 1.25em;font-size:.9rem;margin:1em 0}' +
+        '.entry-nav a{color:#174a8b;text-decoration:underline}</style>';
     function render(file, name, description, content, schema, entry) {
         const url = siteUrl + prefix + 'terms/' + file;
         const title = name + ' | ' + dictionary;
@@ -117,27 +115,25 @@ function shell(source) {
         const head = before.replaceAll('/mahler-search-app/dic.html"', '/mahler-search-app/terms/' + file + '"')
             .replace('</head>', () => meta + style + '</head>');
         const nav = '<nav class="breadcrumb" aria-label="' + (en ? 'Breadcrumb' : 'パンくずリスト') + '">' +
-            '<ol><li><a href="../../index.html">HOME</a></li><li><a href="../dic.html' + (entry ? '#' + entry.id : '') +
-            '">' + dictionary + '</a></li><li>' + (entry ? '<a href="index.html#letter-' + entry.letter + '">' + label + '</a>' : label) + '</li></ol></nav>';
-        const tail = entry ? after.replaceAll('href="#letter-', 'href="index.html#letter-') : after;
-        const page = head + nav + '\n' + content + '\n</div></div>\n' + tail;
+            '<ol><li><a href="../../index.html">HOME</a></li><li><a href="../dic.html#' + entry.id +
+            '">' + dictionary + '</a></li></ol></nav>';
+        const page = head + nav + '\n' + content + '\n</div></div>\n' + after;
         assert(page.includes('rel="canonical" href="' + url + '"') &&
             (!bilingual || ['ja','en'].every(l => page.includes('hreflang="' + l + '" href="' +
                 siteUrl + (l === 'en' ? 'en/' : '') + base + 'terms/' + file + '"'))), 'Broken language pair: ' + file);
         assert(Buffer.byteLength(page) < 1900000, 'Oversized entry: ' + file);
         return page;
     }
-    function indexPage() {
-        const content = '<h1>' + label + '</h1>' + Array.from(groups, ([letter, rows]) =>
-            '<h2 id="letter-' + letter + '">' + (letter === 'OTHER' ? (en ? 'Other' : '数字・記号') : letter) +
-            '</h2><ul class="term-index">' + rows.map(e => '<li><a lang="de" href="' + e.file + '">' +
-                escape(e.heading) + '</a></li>').join('\n') + '</ul>').join('\n');
-        return render('index.html', label, en ? 'Browse German musical directions by headword, with translations and examples from scores.' :
-            'ドイツ語の演奏・歌唱・舞台指示を見出し語から探し，意味や楽譜での使用例を確認できます．',
-            content, { '@type': 'CollectionPage', name: label });
+    // Keep bookmarks working without publishing a second list of headwords.
+    function legacyRedirect() {
+        return '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
+            '<title>' + dictionary + '</title><link rel="canonical" href="' + siteUrl + prefix + 'dic.html">' +
+            '<meta http-equiv="refresh" content="0;url=../dic.html">' +
+            '<script>if(/^#letter-(?:[A-Z]|OTHER)$/.test(location.hash))location.replace("../dic.html"+location.hash)</script>' +
+            '</head><body><a href="../dic.html">' + dictionary + '</a></body></html>\n';
     }
     function entryPage(entry) {
-        const { id, row, file, heading, letter, body } = entry;
+        const { id, row, file, heading, body } = entry;
         const item = source.forms[id.slice(5)];
         const variants = item?.id === id && Array.isArray(item.exampleVariants)
             ? [...new Set(item.exampleVariants.filter(v => typeof v === 'string' && v && v !== heading && v.length < 80))] : [];
@@ -160,13 +156,16 @@ function shell(source) {
         for (const target of targets) assert(refs.some(ref => ref.includes('id="' + target + '"')), 'Unknown abbreviation: ' + target);
         const credits = refs.length ? '<hr class="section-divider"><section data-nosnippet>' + abbr +
             '<div id="abbrContent">' + refs.join('\n') + '</div></div></section>' : '';
-        const content = '<div id="listContainer">' + main + '</div>\n<p class="entry-nav"><a href="../dic.html#' +
-            id + '">' + (en ? 'View this entry in the full dictionary' : '用語集のこの項目を開く') +
-            '</a>　<a href="index.html#letter-' + letter + '">' + label + '</a></p>' + credits;
+        const i = positions.get(id), prev = ordered[i - 1], next = ordered[i + 1];
+        const content = '<div id="listContainer">' + main + '</div>\n<p class="entry-nav" data-nosnippet>' +
+            (prev ? '<a rel="prev" href="' + prev.file + '">← ' + (en ? 'Previous entry' : '前の用語') + '</a>' : '') +
+            '<a href="../dic.html#' + id + '">' + (en ? 'View this entry in the full dictionary' : '用語集のこの項目を開く') + '</a>' +
+            (next ? '<a rel="next" href="' + next.file + '">' + (en ? 'Next entry' : '次の用語') + ' →</a>' : '') +
+            '</p>' + credits;
         return render(file, title, description, content, { '@type': 'DefinedTerm', name: heading, description,
             ...(variants.length ? { alternateName: variants } : {}), inDefinedTermSet: siteUrl + prefix + 'dic.html' }, entry);
     }
-    return { indexPage, entryPage };
+    return { legacyRedirect, entryPage };
 }
 function buildTerms(sources, output) {
     const hashes = {}, samples = {};
@@ -189,7 +188,7 @@ function buildTerms(sources, output) {
                 assert.equal(sha256(fs.readFileSync(target)), hashes[file], 'Term artifact mismatch: ' + file);
             }
         };
-        emit('index.html', renderer.indexPage());
+        emit('index.html', renderer.legacyRedirect());
         for (const entry of source.entries.values()) emit(entry.file, renderer.entryPage(entry));
     }
     return { count: Object.keys(hashes).length, digest: sha256(JSON.stringify(hashes)), samples };
