@@ -77,6 +77,107 @@ function termSitemap(xml, sources) {
 function rebase(text) {
     return text.replace(/\b(href|src)="(?![a-z]+:|\/|#)([^"]+)"/gi, '$1="../$2"');
 }
+// Keep GA4's automatic page_view. The content group and the landing path
+// distinguish list and entry visits without collecting any free-text query.
+function analyticsGroup(head, group) {
+    const result = head.replace(/gtag\('config', ('G-[A-Z0-9]+')\);/, (_, id) =>
+        "if (window.isAdminDeviceOptOut && !window.isAdminDeviceOptOut() && " +
+        "location.hostname === 'yutaka-okawachi.github.io') " +
+        "gtag('config', " + id + ", {content_group: '" + group + "'});");
+    assert(result.includes("content_group: '" + group + "'"), 'Missing dictionary analytics configuration');
+    return result;
+}
+// Runs in the published entry. Keep its own URL and static definition while
+// assembling the same dictionary around it. No redirect or search referrer.
+async function openInDictionary() {
+    const list = document.getElementById('listContainer');
+    const initial = list.querySelector('.row');
+    const url = new URL('../dic.html', location.href);
+    const response = await fetch(url, { mode: 'same-origin', redirect: 'error' });
+    if (!response.ok) return;
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const rows = Array.from(doc.querySelectorAll('#listContainer .row'));
+    const parts = Array.from(doc.getElementById('entry-details').content.children);
+    const target = doc.getElementById(initial.id);
+    if (!target || parts.length !== rows.length * 2 || doc.documentElement.lang !== document.documentElement.lang) return;
+
+    const rebaseLinks = root => {
+        for (const a of root.querySelectorAll('a[href]')) {
+            const href = a.getAttribute('href');
+            if (!/^(?:[a-z]+:|[/#])/i.test(href)) a.setAttribute('href', '../' + href);
+        }
+    };
+    // Only the selected explanation is initially displayed. The other entries
+    // stay in the inert template until their accordion opens, including via hash.
+    const details = new Map();
+    for (const [i, row] of rows.entries()) {
+        const link = row.querySelector('a.term-page');
+        link.replaceWith(...link.childNodes);
+        details.set(row, [parts[2 * i], parts[2 * i + 1]]);
+    }
+    function fill(row) {
+        if (!details.has(row)) return;
+        const [sources, translation] = details.get(row);
+        rebaseLinks(sources);
+        rebaseLinks(translation);
+        row.querySelector('dt').appendChild(sources);
+        row.appendChild(translation);
+        details.delete(row);
+    }
+    fill(target);
+    target.classList.toggle('accordion-open', initial.classList.contains('accordion-open'));
+    const observer = new MutationObserver(records => {
+        for (const { target: row } of records) {
+            if (row.classList.contains('accordion-open')) fill(row);
+        }
+        if (!details.size) observer.disconnect();
+    });
+    for (const row of rows) observer.observe(row, { attributes: true, attributeFilter: ['class'] });
+    list.addEventListener('click', event => {
+        const dt = event.target.closest('dt');
+        if (dt) fill(dt.closest('.row'));
+    }, true);
+
+    const intro = doc.querySelectorAll('.container > h1, .container > .page-description, .container > .info-notice, .container > .accordion-controls');
+    for (const el of intro) rebaseLinks(el);
+    const abbr = doc.getElementById('abbrListContainer');
+    const oldPanel = document.getElementById('abbrReturnPanel');
+    if (oldPanel) {
+        abbr.querySelector('#abbrReturnPanel').replaceWith(oldPanel);
+    } else {
+        abbr.querySelector('#abbrReturnButton').addEventListener('click', () => {
+            const id = document.getElementById('abbrReturnPanel')?.getAttribute('data-return-target');
+            if (id) navigateToHash(id, null);
+        });
+    }
+    rebaseLinks(abbr);
+    const top = initial.getBoundingClientRect().top;
+    const offset = getHashScrollOffset();
+    const keepPosition = top < offset - 5;
+    list.before(...intro);
+    list.replaceChildren(...rows);
+    document.querySelector('.entry-nav').remove();
+    document.querySelector('.entry-credits')?.remove();
+    list.after(doc.querySelector('.section-divider'), abbr);
+    const bar = document.getElementById('alpha-floating-bar');
+    for (const a of bar.querySelectorAll('a')) a.setAttribute('href', a.hash);
+    bar.prepend(doc.querySelector('#alpha-floating-bar a'));
+    if (location.hash && document.getElementById(location.hash.slice(1))) {
+        handleHashChange();
+    } else if (keepPosition) {
+        window.scrollBy(0, target.getBoundingClientRect().top - top);
+    } else {
+        // Leave the preceding heading visible above the requested term.
+        const previous = target.previousElementSibling;
+        scrollToHashTarget(previous && previous.offsetHeight < innerHeight / 4 ? previous : target);
+    }
+    // One successful arrival per document. Further accordion actions are not arrivals.
+    if ((!location.hash || location.hash === '#' + target.id) && target.classList.contains('accordion-open') &&
+        location.hostname === 'yutaka-okawachi.github.io' && window.isAdminDeviceOptOut &&
+        !window.isAdminDeviceOptOut() && typeof window.gtag === 'function') {
+        window.gtag('event', 'dictionary_term_open', { content_group: 'dictionary_term_' + document.documentElement.lang });
+    }
+}
 function shell(source) {
     const { lang, html, prefix, entries, bilingual } = source;
     const en = lang === 'en', dictionary = en ? 'German Music Terms Dictionary' : 'ドイツ語の音楽用語集';
@@ -89,7 +190,6 @@ function shell(source) {
         .replace(/<meta (?:property="og:(?:url|title|description)"|name="description")[^>]*>/g, '')
         .replace(/<title>[^<]*<\/title>/, ''));
     const ordered = [...entries.values()];
-    const positions = new Map(ordered.map((entry, i) => [entry.id, i]));
     const letters = Array.from(new Set(ordered.map(entry => entry.letter)), letter =>
         '<a href="../dic.html#letter-' + letter + '">' +
         (letter === 'OTHER' ? (en ? 'Other' : '数字・記号') : letter) + '</a>').join(' ');
@@ -98,26 +198,29 @@ function shell(source) {
             '<div id="alpha-floating-bar">' + letters + '</div>');
     const abbr = html.slice(abbrStart, html.indexOf('<div id="abbrContent">', abbrStart));
     const abbreviations = [...html.slice(abbrStart, end).matchAll(/<div class="abbr-(?:row|title)"[^>]*data-abbr-id="([^"]+)"[^>]*>[\s\S]*?<\/div>/g)];
+    const context = '<script>(' + normalizeText(openInDictionary.toString()) +
+        ')().catch(function () { /* Keep the static entry and its dictionary link. */ });</script>';
     const style = '<style>.entry-name{font:inherit;margin:0;padding:0;border:0;text-align:left;overflow-wrap:anywhere}' +
-        '.entry-nav{display:flex;flex-wrap:wrap;gap:.5em 1.25em;font-size:.9rem;margin:1em 0}' +
+        '.entry-name::after{display:none}.entry-nav{font-size:.9rem;margin:1em 0}' +
         '.entry-nav a{color:#174a8b;text-decoration:underline}</style>';
     function render(file, name, description, content, schema, entry) {
         const url = siteUrl + prefix + 'terms/' + file;
         const title = name + ' | ' + dictionary;
         const json = JSON.stringify({ '@context': 'https://schema.org', ...schema, url, inLanguage: lang })
             .replaceAll('<', '\\u003c');
-        const meta = '<title>' + escape(title) + '</title>\n' +
-            '<meta name="description" content="' + escape(description) + '">\n' +
+        const meta = '<meta name="description" content="' + escape(description) + '">\n' +
             '<meta property="og:title" content="' + escape(title) + '">\n' +
             '<meta property="og:description" content="' + escape(description) + '">\n' +
             '<meta property="og:url" content="' + url + '">\n' +
             '<script type="application/ld+json">' + json + '</script>\n';
-        const head = before.replaceAll('/mahler-search-app/dic.html"', '/mahler-search-app/terms/' + file + '"')
+        const head = analyticsGroup(before, 'dictionary_term_' + lang)
+            .replace('<head>', () => '<head><title>' + escape(title) + '</title>')
+            .replaceAll('/mahler-search-app/dic.html"', '/mahler-search-app/terms/' + file + '"')
             .replace('</head>', () => meta + style + '</head>');
         const nav = '<nav class="breadcrumb" aria-label="' + (en ? 'Breadcrumb' : 'パンくずリスト') + '">' +
             '<ol><li><a href="../../index.html">HOME</a></li><li><a href="../dic.html#' + entry.id +
             '">' + dictionary + '</a></li></ol></nav>';
-        const page = head + nav + '\n' + content + '\n</div></div>\n' + after;
+        const page = head + nav + '\n' + content + '\n</div></div>\n' + after.replace('</body>', () => context + '</body>');
         assert(page.includes('rel="canonical" href="' + url + '"') &&
             (!bilingual || ['ja','en'].every(l => page.includes('hreflang="' + l + '" href="' +
                 siteUrl + (l === 'en' ? 'en/' : '') + base + 'terms/' + file + '"'))), 'Broken language pair: ' + file);
@@ -154,27 +257,75 @@ function shell(source) {
         const targets = new Set(Array.from(row.matchAll(/href="#(abbr-[^"]+)"/g), match => match[1]));
         const refs = abbreviations.filter(match => targets.has(match[1])).map(match => match[0]);
         for (const target of targets) assert(refs.some(ref => ref.includes('id="' + target + '"')), 'Unknown abbreviation: ' + target);
-        const credits = refs.length ? '<hr class="section-divider"><section data-nosnippet>' + abbr +
+        const credits = refs.length ? '<section class="entry-credits" data-nosnippet><hr class="section-divider">' + abbr +
             '<div id="abbrContent">' + refs.join('\n') + '</div></div></section>' : '';
-        const i = positions.get(id), prev = ordered[i - 1], next = ordered[i + 1];
         const content = '<div id="listContainer">' + main + '</div>\n<p class="entry-nav" data-nosnippet>' +
-            (prev ? '<a rel="prev" href="' + prev.file + '">← ' + (en ? 'Previous entry' : '前の用語') + '</a>' : '') +
             '<a href="../dic.html#' + id + '">' + (en ? 'View this entry in the full dictionary' : '用語集のこの項目を開く') + '</a>' +
-            (next ? '<a rel="next" href="' + next.file + '">' + (en ? 'Next entry' : '次の用語') + ' →</a>' : '') +
             '</p>' + credits;
         return render(file, title, description, content, { '@type': 'DefinedTerm', name: heading, description,
             ...(variants.length ? { alternateName: variants } : {}), inDefinedTermSet: siteUrl + prefix + 'dic.html' }, entry);
     }
     return { legacyRedirect, entryPage };
 }
+// Publish the existing headings first. A partial response or a browser without
+// JavaScript can follow every link before the larger explanatory text arrives.
+function linkedDictionary({ html, entries, lang }) {
+    const rows = [...entries.values()];
+    const start = html.indexOf(rows[0].row);
+    const end = html.lastIndexOf(rows.at(-1).row) + rows.at(-1).row.length;
+    assert(start > 0 && html.slice(start, end) === rows.map(e => e.row).join('\n'), 'Unexpected dictionary row layout');
+    const headings = [], details = [];
+    for (const { row, file } of rows) {
+        const parts = row.match(/^([\s\S]*?<dfn class="german">)([\s\S]+?)(<\/dfn>\s*<\/div>)\s*(<div class="dt-details">[\s\S]*?<\/div>)\s*<\/dt>\s*(<dd class="translation">[\s\S]*<\/dd>)\s*<\/div>$/);
+        assert(parts, 'Unexpected dictionary heading: ' + file);
+        const [, before, label, after, sources, translation] = parts;
+        headings.push(before + '<a class="term-page" href="terms/' + file + '">' + label + '</a>' + after + '</dt></div>');
+        details.push(sources + translation);
+    }
+    // Keep the original structured data intact, after the visible headings.
+    const metadata = [];
+    const head = html.slice(0, start)
+        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, tag => { metadata.push(tag); return ''; })
+        .replace('</head>', '<style>.german a.term-page{color:inherit;text-decoration:none}</style></head>')
+        .replace("if (e.target.closest('a')) {", `const heading = e.target.closest('a.term-page');
+                    if (heading && heading.closest('.row').querySelector('dd.translation') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0 && e.detail > 0) {
+                        e.preventDefault();
+                    } else if (e.target.closest('a')) {`);
+    assert(head.includes("const heading = e.target.closest('a.term-page')"), 'Missing accordion handler');
+    const first = analyticsGroup(head, 'dictionary_list_' + lang) + headings.join('\n');
+    assert(Buffer.byteLength(first) < 1900000, 'Dictionary heading links exceed crawl budget');
+    // Both lists come from the same loop. Move nodes once, before the original
+    // DOMContentLoaded handler restores URL fragments and binds the accordion.
+    const hydrate = `<script>
+(function () {
+    const list = document.getElementById('listContainer');
+    const rows = list.querySelectorAll('.row');
+    const parts = Array.from(document.getElementById('entry-details').content.children);
+    if (parts.length !== rows.length * 2) return;
+    for (const [i, row] of rows.entries()) {
+        row.querySelector('dt').appendChild(parts[2 * i]);
+        row.appendChild(parts[2 * i + 1]);
+    }
+})();
+</script>`;
+    return first + '\n' + metadata.join('\n') + '\n<template id="entry-details">' + details.join('\n') + '</template>\n' +
+        hydrate + html.slice(end);
+}
 function buildTerms(sources, output) {
-    const hashes = {}, samples = {};
+    const hashes = {}, samples = {}, dictionaryHashes = {};
     for (const source of sources) {
         const renderer = shell(source);
+        const dictionary = source.prefix + 'dic.html';
+        const linked = linkedDictionary(source);
+        dictionaryHashes[dictionary] = sha256(linked);
         const dir = source.prefix + 'terms/';
         if (output) {
             const parent = path.join(output, source.prefix);
             assert(fs.lstatSync(parent).isDirectory() && fs.realpathSync(parent) === path.resolve(parent));
+            const target = path.join(output, dictionary);
+            assert(fs.lstatSync(target).isFile() && normalizeText(fs.readFileSync(target, 'utf8')) === source.html,
+                'Dictionary input differs from the verified source');
+            fs.writeFileSync(target, linked);
             fs.mkdirSync(path.join(output, dir)); // new, empty, never merge stale output
         }
         const emit = (name, html) => {
@@ -191,6 +342,6 @@ function buildTerms(sources, output) {
         emit('index.html', renderer.legacyRedirect());
         for (const entry of source.entries.values()) emit(entry.file, renderer.entryPage(entry));
     }
-    return { count: Object.keys(hashes).length, digest: sha256(JSON.stringify(hashes)), samples };
+    return { count: Object.keys(hashes).length, digest: sha256(JSON.stringify(hashes)), samples, dictionaryHashes };
 }
-module.exports = { filename, parseEntries, dictionaries, termSitemap, shell, buildTerms };
+module.exports = { filename, parseEntries, dictionaries, termSitemap, shell, linkedDictionary, buildTerms };

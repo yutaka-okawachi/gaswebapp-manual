@@ -60,7 +60,7 @@ Richard Wagner（リヒャルト・ワーグナー）、Gustav Mahler（グス�
 [ドイツ語の音楽用語集](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/dic.html)では、検索ページに収録された用語をまとめて調べられます。
 日英どちらの用語集でも、ページ上部に収録項目数を表示します。
 
-検索エンジンなどから，用語ごとの個別ページを直接開けます．例えば [schleppen](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) では，schleppend などの語形と楽譜の実例を確認できます．「用語集のこの項目を開く」で一覧の同じ見出しへ移動できます．個別ページで日英を切り替えると，同じ見出し語を表示します．
+検索結果から [schleppen](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) などの用語別URLを開くと，用語集の中で該当する項目だけが開きます．そのまま前後の見出しも読めます．一覧の見出しを押すとその場で開閉し，右クリックや長押しでその用語のURLをコピーできます．一覧を読み込めない場合も，検索した用語の解説と一覧の同じ項目へのリンクを表示します．
 
 - 一般的な意味
 - 音楽用語としての訳例

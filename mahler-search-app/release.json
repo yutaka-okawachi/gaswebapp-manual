@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "2161ed60aeb098c72884a0b899ccf4f6ed164659bafa57e1377f8064746b86c7",
+  "releaseId": "cbcea8a363d7b82fe9bfe4177ba53f008947d67947afb4dd54eacc093f33e754",
   "hashes": {
     "en/index.html": "3695d9f8713bf1e5dfb0e96c36e1460318863b57e957536f4b34d30ecfa00d4f",
     "en/license.html": "2411ac7db280c16293c469ac61db076e8f4bf7bf158b0be9788edd5670a7da0e",
@@ -253,12 +253,16 @@
   },
   "terms": {
     "count": 2520,
-    "digest": "5359662ee7a4160e14a9132d8f641b3031b9c931a6664af9e0ce4bc69ea7df22",
+    "digest": "1456ef0644c3484f5e49b86a82107bbcbeecd8ac17c5283e370bb9d81db0e6ee",
     "samples": {
       "mahler-search-app/terms/index.html": "fee1160f4f9036463083fbbe3a395016261225c6456a76431ddd38f5313c8741",
-      "mahler-search-app/terms/schleppen.html": "45357bfdfea299b5458732fe65c6d645453c5deab35d2f7f1434817c343af0f7",
+      "mahler-search-app/terms/schleppen.html": "499a1224ec20e08ba609cb70c5147d008dd9931f95adfb0a0ffcd5ef19adc496",
       "en/mahler-search-app/terms/index.html": "f8f22832beeb21abeb868a5bb6d64ebd34a43e186140d9a602c1383293421453",
-      "en/mahler-search-app/terms/schleppen.html": "d05393ea0648805a615563c48856905ec3afe766de1bdb721e7b825d7c19c351"
+      "en/mahler-search-app/terms/schleppen.html": "181583f592529ba0b78ad1f4e88f3a98d6ab2f91c1b57217fd80e285fdfd7a92"
+    },
+    "dictionaryHashes": {
+      "mahler-search-app/dic.html": "4b7152f19425285f82ed55a5c6aef84a0ffe71d86928f5ab1ef59322c70bfad2",
+      "en/mahler-search-app/dic.html": "477509a89d9e89aa880ec6d2f0e90100d732cd512bb606ec1091da6a2c64f6b2"
     }
   }
 }

@@ -13,13 +13,15 @@ function read(directory, relative) {
     assert(fs.lstatSync(file).isFile(), 'Not a regular Pages file: ' + relative);
     return fs.readFileSync(file);
 }
-function verifyArtifact(directory, original = read(root, releasePath)) {
+function verifyArtifact(directory, original = read(root, releasePath), published = false) {
     const manifest = JSON.parse(original);
     assertReleaseManifest(manifest);
     assert.deepEqual(Object.keys(manifest.hashes).sort(), publicFiles(), 'Missing or unexpected release manifest paths');
     assert.equal(manifest.releaseId, sha256(JSON.stringify(manifest.terms ? { hashes: manifest.hashes, terms: manifest.terms } : manifest.hashes)), 'Wrong release ID');
     assert.deepEqual(read(directory, releasePath), original, 'Built release manifest differs from the checkout');
-    for (const [file, hash] of Object.entries(manifest.hashes)) {
+    // The Jekyll input and the published accordion have separate, precomputed hashes.
+    const hashes = published ? { ...manifest.hashes, ...manifest.terms.dictionaryHashes } : manifest.hashes;
+    for (const [file, hash] of Object.entries(hashes)) {
         const bytes = read(directory, file);
         const text = !file.startsWith('mahler-search-app/images/score-pages/');
         assert.equal(sha256(text ? normalizeText(bytes.toString('utf8')) : bytes), hash, 'Pages file differs: ' + file);
@@ -53,7 +55,7 @@ function packagePages(directory) {
     });
     const built = generator.buildTerms(sources, stage);
     assert.deepEqual(built, manifest.terms, 'Derived pages differ from sync-data');
-    assert.equal(verifyArtifact(stage), count);
+    assert.equal(verifyArtifact(stage, undefined, true), count);
     // Only _site is uploaded. Keep the original alongside it until runner cleanup.
     const original = stage + '-original';
     fs.renameSync(target, original);

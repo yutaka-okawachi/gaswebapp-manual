@@ -602,6 +602,15 @@ RW・RSの「場面から検索」で選択肢が全一幕だけの場合は、�
 日々の更新は従来どおり引数なしの `./sync-data.ps1`（DataOnly）または `02_RUN_SYNC.bat` で完了します．個別ページの登録や，HTMLの手動編集は不要です．
 
 1. 日英の公開用辞書を生成した後，`scripts/site-seo.js` が各ページの言語を設定します．用語集の冒頭に旧索引へのリンクが残っていれば，文面を保ってリンクを外します．
-2. `scripts/term-pages.js` は日英の辞書HTMLと公開語形対応を読み，見出しの件数・ID・順序を照合します．個別ページを見出し順に相互リンクし，長いIDには短縮した文字列とハッシュを使います．譜例画像と代替テキストは本文に残し，タイトル・説明・構造化データでは画像位置を「[…]」で示します．`scripts/sync/artifacts.js` が既存の `sitemap.xml` 内の用語別URLを入れ替え，生成した全ページの件数・内容を照合するためのハッシュと代表例を `release.json` に記録します．追加・変更がない項目の更新日を動かさないよう，用語別URLの lastmod は省きます．
-3. GitHub Actions の「Package verified Pages」（VERIFIED_PAGES が有効）で，`scripts/verify-pages-artifact.js` が Jekyll の出力を照合後，公開物の `_site` 内にのみ日英の `mahler-search-app/terms/` を作ります．全ファイルを読み戻して同期時の記録と一致した場合に配信します．公開後の同期チェックは従来の対象に加え，両言語の旧索引から用語集への転送用HTMLと schleppen（収録時）を照合します．
-4. 検証は `node scripts/test-term-pages.js` と `./sync-data.ps1 -Mode Check` で行います．公開後は [個別ページ](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) で日英切替と「用語集のこの項目を開く」を確認できます．検索エンジンへの掲載時期や表示先は各社が決めます．
+2. `scripts/term-pages.js` は日英の辞書HTMLと公開語形対応を読み，見出しの件数・ID・順序を照合します．各見出しから個別ページへ直接リンクし，長いIDには短縮した文字列とハッシュを使います．譜例画像と代替テキストは本文に残し，タイトル・説明・構造化データでは画像位置を「[…]」で示します．`scripts/sync/artifacts.js` が既存の `sitemap.xml` 内の用語別URLを入れ替え，生成した全ページの件数・内容を照合するためのハッシュと代表例を `release.json` に記録します．追加・変更がない項目の更新日を動かさないよう，用語別URLの lastmod は省きます．
+3. GitHub Actions の「Package verified Pages」（VERIFIED_PAGES が有効）で，`scripts/verify-pages-artifact.js` が Jekyll の出力を照合後，公開物の `_site` 内にのみ日英の `mahler-search-app/terms/` を作ります．公開用の `dic.html` では既存の見出しにリンクを付け，すべての見出しを本文より先に配置します．読み込み時に同じHTML内の解説を各見出しに戻して，従来の開閉とフラグメント移動を維持します．JavaScriptが無効な場合は見出しから個別ページを開けます．同期時に生成元のハッシュを `hashes`，公開用の用語集のハッシュを `terms.dictionaryHashes` に記録し，組み立て前後と配信後にそれぞれ照合します．全ファイルを読み戻して同期時の記録と一致した場合に配信します．公開後の同期チェックは従来の対象に加え，両言語の旧索引から用語集への転送用HTMLと schleppen（収録時）を照合します．
+4. 検証は `node scripts/test-term-pages.js` と `./sync-data.ps1 -Mode Check` で行います．公開後は [個別ページ](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) を開き，schleifen と schlicht の間で schleppen だけが開くこと，日英切替後も同じ項目が開くことを確認します．検索エンジンへの掲載時期や表示先は各社が決めます．
+
+
+用語別URLのHTMLには対象の解説を収録し，同じ言語の `../dic.html` を読み込んで一覧を組み立てます．URLと正規URLを保ったまま目的の項目まで移動します．ほかの解説は各項目が開いた時に組み込みます．一覧の取得失敗やJavaScript無効時にも対象語の解説と `dic.html#term-…` へのリンクが残ります．
+
+#### 用語別URLのGA4確認
+
+- 検索からの訪問は「ランディング ページ」で `/mahler-search-app/terms/` を含むURLを絞り，「セッションの参照元 / メディア」を追加します．例として `google / organic` と `bing / organic` を確認します．用語別URLを直接開いた場合やサイト内の移動もあるため，すべての閲覧が検索流入とは限りません．検索語はSearch Consoleの「検索パフォーマンス」で確認します．
+- 「コンテンツ グループ」は用語別URLが `dictionary_term_ja` と `dictionary_term_en`，一覧が `dictionary_list_ja` と `dictionary_list_en` です．初回のページビューにはGoogleタグの自動計測を使います．一覧の読み込みによって追加のページビューを送る処理はありません．
+- 用語別URLから一覧で該当項目を開いたとき，追加イベント `dictionary_term_open` を1読み込みにつき1回送ります．「探索」でイベント名を絞り，「ページパスとスクリーン クラス」と「イベント数」を組み合わせて確認できます．同じ画面での開閉，一覧の取得失敗，管理者モードではこのイベントを送りません．外部検索の検索語や利用者が入力した文字列をイベントに付加しません．

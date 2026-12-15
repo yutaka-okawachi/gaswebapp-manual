@@ -89,7 +89,7 @@ async function verifyPages(slug, sha, credential, baseUrl, manifest) {
                 const live = await (await request(`${baseUrl}mahler-search-app/release.json?v=${manifest.releaseId}`)).json();
                 if (live.releaseId !== manifest.releaseId) throw new Error('公開ファイルの反映待ち');
                 // Check all text artifacts and the explicitly approved score image bytes.
-                const entries = Object.entries(manifest.hashes);
+                const entries = Object.entries({ ...manifest.hashes, ...manifest.terms?.dictionaryHashes });
                 // All derived files were checked before upload. Also probe the legacy redirects and representative entries.
                 if (manifest.terms) {
                     if (live.terms?.digest !== manifest.terms.digest) throw new Error('用語別ページの反映待ち');
