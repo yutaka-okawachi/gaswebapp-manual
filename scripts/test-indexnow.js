@@ -77,7 +77,7 @@ async function testQueue() {
         assert(body.urlList.length > 0 && body.urlList.length <= 10000);
         posted.push(body.urlList);
         const status = replies.shift();
-        if (status === 'timeout') throw Error('timeout ' + key);
+        if (status === 'timeout') throw new DOMException('timeout ' + key, 'TimeoutError');
         return new Response('untrusted response', { status, headers: status === 429 ? { 'Retry-After': '60' } : {} });
     };
     const options = { fetchImpl, read, log, diff: diff('index.html','en/index.html') };
@@ -98,6 +98,7 @@ async function testQueue() {
     keyText = 'bad';
     await send();
     assert.equal(posted.length, 0);
+    assert.match(logs.at(-1), /公開確認ファイルの内容が不一致.*上限 30 秒，保留 2 件/);
     assert.deepEqual(stored.indexNow.paths, ['', 'en/']);
     keyText = key;
     replies = ['timeout', 403, 422, 429, 202];
@@ -105,6 +106,7 @@ async function testQueue() {
         state = structuredClone(stored);
         if (!attempt) enqueue(state, receipt, slug); // Coalesce retry + identical new change.
         await send();
+        assert(logs.at(-1).includes(['通信タイムアウト', 'HTTP 403', 'HTTP 422', 'HTTP 429'][attempt]));
         assert.deepEqual(posted.at(-1), [siteUrl, siteUrl + 'en/']);
         assert.deepEqual(stored.indexNow.paths, ['', 'en/']);
     }
@@ -123,6 +125,7 @@ async function testQueue() {
     replies = [200, 503, 200];
     await send();
     assert.equal(posted.at(-2).length, 10000);
+    assert.match(logs.at(-1), /HTTP 503.*保留 1 件/);
     assert.deepEqual(stored.indexNow.paths, [app + 'terms/s10000.html']);
     state = structuredClone(stored);
     await send();
@@ -138,5 +141,61 @@ async function testQueue() {
     assert.deepEqual(stored.indexNow.ranges, [range]);
     assert.equal(gets, prior);
 }
-testQueue().then(() => console.log('IndexNow: bilingual deltas, deletions, allowlist, key, batching and durable retry OK'))
+
+async function testDiagnostics() {
+    const paths = Array.from({ length: 10 }, (_, n) => app + 'terms/test-' + n + '.html');
+    let stored = { lastSuccess: { commit }, indexNow: { paths, ranges: [] } };
+    const logs = [], deadlines = [];
+    const log = { warn: msg => logs.push(msg), success: msg => logs.push(msg) };
+    const hidden = 'private ' + key + ' https://example.invalid/';
+    const networkError = code => new TypeError(hidden, { cause: { code } });
+    const cases = [
+        ['GET', networkError('ENOTFOUND'), 'DNS名前解決の失敗（ENOTFOUND）'],
+        ['GET', new Response(hidden, { status: 404 }), 'HTTP 404'],
+        ['GET', new Response(key, { status: 202 }), 'HTTP 202'],
+        ['GET', { status: 200, text: async () => { throw networkError('UND_ERR_BODY_TIMEOUT'); } }, '受信タイムアウト'],
+        ['POST', new DOMException(hidden, 'TimeoutError'), '通信タイムアウト'],
+        ['POST', new DOMException(hidden, 'AbortError'), '通信の中断'],
+        ['POST', networkError('UND_ERR_CONNECT_TIMEOUT'), '接続タイムアウト'],
+        ['POST', networkError('ECONNRESET'), '接続切断（ECONNRESET）'],
+        ['POST', networkError('UNABLE_TO_VERIFY_LEAF_SIGNATURE'), '証明書の検証失敗'],
+        ['POST', new TypeError(hidden, { cause: new AggregateError([{ code: 'ECONNREFUSED' }]) }), '接続拒否'],
+        ['POST', networkError('UNKNOWN_' + hidden), '通信エラー（詳細不明）']
+    ];
+    const timeout = AbortSignal.timeout;
+    try {
+        AbortSignal.timeout = ms => { deadlines.push(ms); return timeout(ms); };
+        for (const [method, failure, reason] of cases) {
+            const state = structuredClone(stored);
+            deadlines.length = 0;
+            const fetchImpl = async (url, opts) => {
+                if (method === 'POST' && !opts.method) return new Response(key);
+                if (failure instanceof Error) throw failure;
+                return failure;
+            };
+            await flush(state, () => { stored = structuredClone(state); }, slug, siteUrl, { read, fetchImpl, log });
+            const post = method === 'POST';
+            assert.deepEqual(deadlines, post ? [30000, 60000] : [30000]);
+            const warning = logs.at(-1);
+            assert(warning.includes(post ? '通知先との通信' : '公開確認ファイルの照合'));
+            assert(warning.includes(reason) && warning.includes('次回の同期'));
+            assert.match(warning, /経過 \d+\.\d 秒，上限 (30|60) 秒，保留 10 件/);
+            assert.deepEqual(stored.indexNow.paths, paths);
+        }
+    } finally {
+        AbortSignal.timeout = timeout;
+    }
+    assert(!logs.join('').includes(key) && !logs.join('').includes('https://'));
+    // Reuse the previous version's pending receipt without generating a new release.
+    const state = structuredClone(stored), batches = [];
+    const fetchImpl = async (url, opts) => {
+        if (!opts.method) return new Response(key);
+        batches.push(JSON.parse(opts.body).urlList);
+        return new Response(null, { status: 200 });
+    };
+    await flush(state, () => { stored = structuredClone(state); }, slug, siteUrl, { read, fetchImpl, log });
+    assert.deepEqual(batches, [paths.map(p => siteUrl + p)]);
+    assert(!stored.indexNow);
+}
+testQueue().then(testDiagnostics).then(() => console.log('IndexNow: deltas, ownership, deadlines, sanitized diagnostics and retry OK'))
     .catch(error => { console.error(error); process.exitCode = 1; });

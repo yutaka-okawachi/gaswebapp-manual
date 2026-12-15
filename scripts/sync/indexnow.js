@@ -13,6 +13,37 @@ const production = (slug, baseUrl) => slug === 'yutaka-okawachi/gaswebapp-manual
 const validCommit = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
 const termPath = /^mahler-search-app\/terms\/(?!index\.html$)[a-z0-9][a-z0-9-]{0,89}\.html$/;
 const batchSize = 10000;
+const proofTimeoutMs = 30_000;
+const submitTimeoutMs = 60_000;
+
+// Only these fixed descriptions and numeric HTTP statuses may appear in a warning.
+// A fetch exception can include URLs, the request body or local connection details.
+const connectionErrors = new Map([
+    ['ENOTFOUND', 'DNS名前解決の失敗'], ['EAI_AGAIN', 'DNS名前解決の一時的な失敗'],
+    ['ETIMEDOUT', '通信タイムアウト'], ['UND_ERR_CONNECT_TIMEOUT', '接続タイムアウト'],
+    ['UND_ERR_HEADERS_TIMEOUT', '応答タイムアウト'], ['UND_ERR_BODY_TIMEOUT', '受信タイムアウト'],
+    ['ECONNREFUSED', '接続拒否'], ['ECONNRESET', '接続切断'], ['UND_ERR_SOCKET', '接続切断'],
+    ['ENETUNREACH', 'ネットワークに到達できません'], ['EHOSTUNREACH', '接続先に到達できません'],
+    ['CERT_HAS_EXPIRED', '証明書の期限切れ'], ['ERR_TLS_CERT_ALTNAME_INVALID', '証明書の名前不一致'],
+    ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', '証明書の検証失敗'],
+    ['UNABLE_TO_GET_ISSUER_CERT_LOCALLY', '証明書の検証失敗'],
+    ['SELF_SIGNED_CERT_IN_CHAIN', '証明書の検証失敗'], ['DEPTH_ZERO_SELF_SIGNED_CERT', '証明書の検証失敗']
+]);
+
+function connectionReason(error, signal) {
+    if (signal.aborted || error?.name === 'TimeoutError') return '通信タイムアウト';
+    const cause = error?.cause || error;
+    // Node can wrap failed IPv4 and IPv6 attempts in one AggregateError.
+    const attempts = Array.isArray(cause?.errors) ? cause.errors : [];
+    for (const failure of [cause, ...attempts]) {
+        const code = failure?.code;
+        if (connectionErrors.has(code)) return connectionErrors.get(code) + '（' + code + '）';
+    }
+    if (error?.name === 'AbortError') return '通信の中断';
+    return '通信エラー（詳細不明）';
+}
+
+class RequestFailure extends Error {}
 
 function publicPath(file) {
     if (typeof file !== 'string') return false;
@@ -75,12 +106,11 @@ function changes({ base, commit }, read = readCommit, diff = git) {
 
 // The public ownership proof is scoped to /gaswebapp-manual/, not the host root.
 // Compare the actual file with the verified commit before sending a batch.
-async function proof(commit, fetchImpl, read) {
+async function proof(commit, request, read) {
     const key = read(commit, keyFile).trim();
     if (!/^[0-9a-f]{32}$/.test(key)) throw Error('Invalid ownership file');
     const keyLocation = siteUrl + keyFile;
-    const response = await fetchImpl(keyLocation, { redirect: 'error', signal: AbortSignal.timeout(10000) });
-    if (response.status !== 200 || (await response.text()).trim() !== key) throw Error('Ownership file mismatch');
+    await request(keyLocation, {}, proofTimeoutMs, key);
     return { key, keyLocation };
 }
 
@@ -97,6 +127,32 @@ async function flush(state, save, slug, baseUrl, options = {}) {
     const { fetchImpl = fetch, read = readCommit, diff = git, log = logger } = options;
     const queue = state.indexNow;
     let step = '公開差分の確認';
+    async function request(url, init, timeoutMs, expectedKey) {
+        const signal = AbortSignal.timeout(timeoutMs);
+        const start = performance.now();
+        const failure = reason => new RequestFailure(reason + '，経過 ' +
+            ((performance.now() - start) / 1000).toFixed(1) + ' 秒，上限 ' + timeoutMs / 1000 +
+            ' 秒，保留 ' + queue.paths.length + ' 件');
+        let response, receivedKey;
+        try {
+            response = await fetchImpl(url, { ...init, redirect: 'error', signal });
+            if (expectedKey !== undefined && response.status === 200) receivedKey = (await response.text()).trim();
+        } catch (error) {
+            throw failure(connectionReason(error, signal));
+        }
+        const status = response.status;
+        if (status !== 200 && !(init.method === 'POST' && status === 202)) {
+            const retry = response.headers?.get('retry-after');
+            const at = retry && /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+            if (Number.isFinite(at) || status === 429) {
+                queue.retryAt = Number.isFinite(at) ? at : Date.now() + 60000;
+                save();
+            }
+            throw failure(Number.isInteger(status) ? 'HTTP ' + status : 'HTTP応答が不正');
+        }
+        if (expectedKey !== receivedKey) throw failure('公開確認ファイルの内容が不一致');
+        return status;
+    }
     try {
         const pending = new Set(queue.paths || []);
         for (const range of queue.ranges || []) {
@@ -118,26 +174,15 @@ async function flush(state, save, slug, baseUrl, options = {}) {
             return;
         }
         step = '公開確認ファイルの照合';
-        const ownership = await proof(state.lastSuccess.commit, fetchImpl, read);
+        const ownership = await proof(state.lastSuccess.commit, request, read);
         while (queue.paths.length) {
             const urlList = queue.paths.slice(0, batchSize).map(file => siteUrl + file);
             step = '通知先との通信';
-            const response = await fetchImpl(endpoint, {
-                method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+            const status = await request(endpoint, {
+                method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
                 body: JSON.stringify({ host, ...ownership, urlList })
-            });
-            const status = response.status;
-            if (status !== 200 && status !== 202) {
-                const retry = response.headers?.get('retry-after');
-                const at = retry && /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
-                if (Number.isFinite(at) || status === 429) {
-                    queue.retryAt = Number.isFinite(at) ? at : Date.now() + 60000;
-                    save();
-                }
-                step = 'HTTP ' + status;
-                throw Error('Not accepted');
-            }
+            }, submitTimeoutMs);
             step = '受付結果の保存';
             queue.paths.splice(0, urlList.length);
             delete queue.retryAt;
@@ -146,9 +191,10 @@ async function flush(state, save, slug, baseUrl, options = {}) {
             log.success('IndexNow：' + urlList.length + ' 件受付（HTTP ' + status +
                 (status === 202 ? '，所有権確認待ち' : '') + '）．');
         }
-    } catch (_) {
+    } catch (error) {
         // Never print the key, the request, a server response or a raw network error.
-        log.warn('IndexNow：' + step + 'で通知を保留しました．サイトは公開済みです．次回の同期で再試行します．');
+        const detail = error instanceof RequestFailure ? '（' + error.message + '）' : '';
+        log.warn('IndexNow：' + step + 'で通知を保留しました' + detail + '．サイトは公開済みです．次回の同期で再試行します．');
     }
 }
 
