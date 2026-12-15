@@ -46,6 +46,29 @@ function Test-DashboardNonNegativeInteger {
     )
 }
 
+function Test-DashboardDictionaryEntries {
+    param($Entries)
+    # A null section indicates an unavailable report, never a measured zero.
+    if ($null -eq $Entries) { return $true }
+    if ($Entries.terms -isnot [array] -or $Entries.terms.Count -gt 50) { return $false }
+    $total = 0
+    $listed = 0
+    foreach ($row in @($Entries) + $Entries.terms) {
+        foreach ($key in @("google", "bing", "other")) {
+            if ($row.$key -is [string] -or $row.$key -is [bool] -or -not (Test-DashboardNonNegativeInteger $row.$key)) { return $false }
+        }
+    }
+    $total = $Entries.google + $Entries.bing + $Entries.other
+    if ($Entries.unmapped -is [string] -or $Entries.unmapped -is [bool] -or -not (Test-DashboardNonNegativeInteger $Entries.unmapped)) { return $false }
+    foreach ($row in $Entries.terms) {
+        if ($row.term -isnot [string] -or [string]::IsNullOrWhiteSpace($row.term) -or $row.term.Length -gt 512) { return $false }
+        $visits = $row.google + $row.bing + $row.other
+        if ($visits -lt 1) { return $false }
+        $listed += $visits
+    }
+    return ($listed + $Entries.unmapped -le $total -and ($Entries.terms.Count -eq 50 -or $listed + $Entries.unmapped -eq $total))
+}
+
 function Test-DashboardNonNegativeNumber {
     param($Value)
 
@@ -148,6 +171,9 @@ function Test-DashboardApiPayload {
         return New-DashboardApiCheckResult -Success $false -Period $ExpectedPeriod -Message "Invalid range"
     }
 
+    if ((Test-DashboardHasProperty $data "dictionaryEntries") -and -not (Test-DashboardDictionaryEntries $data.dictionaryEntries)) {
+        return New-DashboardApiCheckResult -Success $false -Period $ExpectedPeriod -Message "Invalid dictionaryEntries"
+    }
     $daily = @($data.daily)
     $previousDaily = @($data.previous.daily)
     $searchMethods = @($data.searchMethods)

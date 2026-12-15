@@ -508,6 +508,10 @@ const context = {
             requestedRange.endDate === '2026-07-26'
           )
         );
+        if (dimensionNames === 'landingPage,pagePath,sessionSource') {
+          assert.deepStrictEqual(JSON.parse(JSON.stringify(request.metrics)), [{ name: 'sessions' }]);
+          return { rows: [] };
+        }
         if (dimensionNames === 'date,pagePath') {
           return isPreviousRange ? previousPageViewsReport : pageViewsReport;
         }
@@ -619,10 +623,13 @@ assert.strictEqual(analyticsCallCount, 1);
 const readsBeforeResult = notesReadCount;
 const result = context.getDashboardAnalytics(7);
 assert.strictEqual(notesReadCount - readsBeforeResult, 1, 'One Notes grid supplies both language maps');
-assert.strictEqual(analyticsCallCount, 20);
+assert.strictEqual(analyticsCallCount, 21);
 assert.strictEqual(lockAcquireCount, 1);
 assert.strictEqual(lockReleaseCount, 1);
 assert.strictEqual(result.schemaVersion, 9);
+assert.deepStrictEqual(JSON.parse(JSON.stringify(result.dictionaryEntries)), {
+  google: 0, bing: 0, other: 0, unmapped: 0, terms: []
+});
 assert.strictEqual(result.granularity, 'day');
 assert.strictEqual(result.period, 7);
 assert.deepStrictEqual(
@@ -1076,7 +1083,7 @@ assert.strictEqual(
 const readsBeforeCache = notesReadCount;
 const cachedResult = context.getDashboardAnalytics(7);
 assert.strictEqual(notesReadCount, readsBeforeCache, 'Cached dashboard does not reread Notes');
-assert.strictEqual(analyticsCallCount, 20);
+assert.strictEqual(analyticsCallCount, 21);
 assert.strictEqual(lockAcquireCount, 1);
 assert.strictEqual(lockReleaseCount, 1);
 assert.deepStrictEqual(

@@ -7,7 +7,7 @@ const c = vm.createContext({ URL, console, Logger: { log() {} }, AnalyticsData: 
 } } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/dashboard_analytics.js'), 'utf8'), c);
 const plain = value => JSON.parse(JSON.stringify(value));
-const filters = expression => expression.filter ? [expression.filter] : (expression.andGroup?.expressions || []).flatMap(filters);
+const filters = expression => expression.filter ? [expression.filter] : (expression.andGroup?.expressions || expression.orGroup?.expressions || []).flatMap(filters);
 const range = { startDate: '2026-10-01', endDate: '2026-10-21' };
 const ja = '/gaswebapp-manual/mahler-search-app/terms_search.html', en = ja.replace('/gaswebapp-manual/', '/gaswebapp-manual/en/');
 assert.equal(c.parseDashboardLanguage(undefined), 'all');
@@ -16,7 +16,7 @@ for (const name of ['PageViews','PageEngagement','Activity','ExampleTiming','Sea
   c['runDashboard' + name + 'Report']('properties/test', range, 'en');
   const request = requests.at(-1), parts = filters(request.dimensionFilter);
   assert(parts.some(item => item.fieldName === 'hostName'));
-  const language = parts.findLast(item => item.fieldName === 'pagePath');
+  const language = parts.findLast(item => item.fieldName === 'pagePath' && item.inListFilter);
   assert(language.inListFilter.values.length >= 14);
   assert(language.inListFilter.values.every(value => value.startsWith('/gaswebapp-manual/en/')));
   if (name === 'Cities') assert.deepEqual(plain(request.dimensions), [{ name: 'city' }, { name: 'country' }], 'GA deduplicates users without grouping by language or page');

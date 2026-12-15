@@ -197,6 +197,14 @@ foreach ($period in @(7, 30, 90, 180)) {
     $script:testDashboardPayloads[$period] = $payload
     $result = Test-DashboardApiPayload -Payload $payload -ExpectedPeriod $period
     Assert-True -Condition $result.Success -Message "valid $period-day payload: $($result.Message)"
+    $withEntries = $payload | ConvertFrom-Json
+    $entries = @{ google = 2; bing = 1; other = 0; unmapped = 0; terms = @(@{ term = "schleppen"; google = 2; bing = 1; other = 0 }) }
+    $withEntries | Add-Member -NotePropertyName dictionaryEntries -NotePropertyValue $entries
+    $checked = Test-DashboardApiPayload -Payload ($withEntries | ConvertTo-Json -Depth 12) -ExpectedPeriod $period
+    Assert-True $checked.Success "term visits accepted"
+    $entries.terms[0].bing = 99
+    $checked = Test-DashboardApiPayload -Payload ($withEntries | ConvertTo-Json -Depth 12) -ExpectedPeriod $period
+    Assert-True (-not $checked.Success) "term visits with invalid totals rejected"
     $withLanguages = $payload | ConvertFrom-Json
     $languageSummary = @{ basis = "site-page-path"; rows = @("ja", "en", "unknown" | ForEach-Object {
         @{language = $_; label = $_; views = 0; searches = 3; withResults = 2; noResults = 1; exampleClicks = 0}

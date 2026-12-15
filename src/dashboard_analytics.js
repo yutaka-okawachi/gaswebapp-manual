@@ -174,7 +174,7 @@ function getDashboardAnalytics(period, language) {
   }
 
   const cache = CacheService.getScriptCache();
-  const cacheKey = 'admin_dashboard_analytics_v24_' + propertyId + '_' + period + '_' + language;
+  const cacheKey = 'admin_dashboard_analytics_v25_' + propertyId + '_' + period + '_' + language;
   const cachedResult = readDashboardCachedResult(cache, cacheKey);
   if (cachedResult) return cachedResult;
 
@@ -198,6 +198,7 @@ function getDashboardAnalytics(period, language) {
       pageViews: runDashboardPageViewsReport(propertyName, range, language),
       pageEngagement: runDashboardPageEngagementReport(propertyName, range, language),
       activity: runDashboardActivityReport(propertyName, range, language),
+      termLandings: runDashboardTermLandings_(propertyName, range, language),
       exampleTimings: runDashboardExampleTimingReport(propertyName, range, language),
       searchMoves: runDashboardSearchMovesReport(propertyName, range, language),
       terms: runDashboardTermsReport(propertyName, range, language),
@@ -319,7 +320,7 @@ function runDashboardPageViewsReport(propertyName, range, language) {
     metrics: [{ name: 'eventCount' }],
     dimensionFilter: dashboardAndFilter([
       dashboardExactFilter('eventName', 'page_view'),
-      dashboardInListFilter('pagePath', dashboardTrackedPagePaths_())
+      dashboardTrackedFilter_('pagePath', language)
     ]),
     limit: '100000'
   }, propertyName, language, 'pagePath');
@@ -333,10 +334,7 @@ function runDashboardPageEngagementReport(propertyName, range, language) {
       { name: 'userEngagementDuration' },
       { name: 'activeUsers' }
     ],
-    dimensionFilter: dashboardInListFilter(
-      'pagePath',
-      dashboardTrackedPagePaths_()
-    ),
+    dimensionFilter: dashboardTrackedFilter_('pagePath', language),
     limit: '100000'
   }, propertyName, language, 'pagePath');
 }
@@ -467,7 +465,7 @@ function getDashboardRetentionAnalytics(propertyName, cache, asOfDate, language)
 }
 
 function getDashboardPageTrendAnalytics(propertyName, cache, asOfDate, language) {
-  const cacheKey = 'admin_dashboard_page_trends_v3_' + propertyName.replace('/', '_') + '_' + (language || 'all');
+  const cacheKey = 'admin_dashboard_page_trends_v4_' + propertyName.replace('/', '_') + '_' + (language || 'all');
   const cachedResult = readDashboardCachedResult(cache, cacheKey);
   if (cachedResult) return cachedResult;
 
@@ -511,7 +509,7 @@ function runDashboardExampleTimingReport(propertyName, range, language) {
 }
 
 function getDashboardAcquisitionAnalytics(propertyName, cache, asOfDate, language) {
-  const cacheKey = 'admin_dashboard_acquisition_v3_' + propertyName.replace('/', '_') + '_' + (language || 'all');
+  const cacheKey = 'admin_dashboard_acquisition_v4_' + propertyName.replace('/', '_') + '_' + (language || 'all');
   const cachedResult = readDashboardCachedResult(cache, cacheKey);
   if (cachedResult) return cachedResult;
 
@@ -627,8 +625,112 @@ function dashboardAcquisitionChannelDefinitions() {
   ];
 }
 
+// Use the same restricted filename alphabet as scripts/term-pages.js. Exclude
+// the legacy terms/index.html redirect in both GA4 and local aggregation.
+function dashboardTermPattern_(language) {
+  const prefix = language === 'ja' ? '' : language === 'en' ? 'en/' : '(en/)?';
+  return '^/gaswebapp-manual/' + prefix + 'mahler-search-app/terms/([a-z0-9][a-z0-9-]{0,89})[.]html$';
+}
+
+function dashboardTermSlug_(path) {
+  const match = new RegExp(dashboardTermPattern_('all')).exec(path);
+  return match && match[2] !== 'index' ? match[2] : '';
+}
+
+function dashboardTermFilter_(field, language) {
+  const redirect = DASHBOARD_DICTIONARY_PATH.replace('dic.html', 'terms/index.html');
+  return dashboardAndFilter([
+    { filter: { fieldName: field, stringFilter: {
+      matchType: 'FULL_REGEXP', value: dashboardTermPattern_(language), caseSensitive: true
+    } } },
+    { notExpression: dashboardInListFilter(field, [redirect, redirect.replace('/mahler-', '/en/mahler-')]) }
+  ]);
+}
+
+function dashboardTrackedFilter_(field, language) {
+  const paths = dashboardTrackedPagePaths_().filter(path =>
+    !language || language === 'all' || dashboardSiteLanguage_('', path) === language);
+  return { orGroup: { expressions: [
+    dashboardInListFilter(field, paths), dashboardTermFilter_(field, language)
+  ] } };
+}
+
+// Count a session only if the automatically opened term was its landing page.
+// An internal link to another term in the same organic session does not qualify.
+function runDashboardTermLandings_(propertyName, range, language) {
+  try {
+    const report = AnalyticsData.Properties.runReport({
+      dateRanges: [range],
+      dimensions: [{ name: 'landingPage' }, { name: 'pagePath' }, { name: 'sessionSource' }],
+      metrics: [{ name: 'sessions' }],
+      dimensionFilter: dashboardAndFilter([
+        dashboardHostFilter(), dashboardTermFilter_('landingPage', language),
+        dashboardExactFilter('sessionDefaultChannelGroup', 'Organic Search'),
+        dashboardExactFilter('eventName', 'dictionary_term_open')
+      ]),
+      limit: '100000'
+    }, propertyName);
+    if (!report || report.rowCount > (report.rows || []).length ||
+        (report.metadata && (report.metadata.dataLossFromOtherRow))) {
+      return null;
+    }
+    return report;
+  } catch (_) {
+    // Failure of this optional report must not take the existing dashboard offline.
+    Logger.log('Dictionary landing report unavailable');
+    return null;
+  }
+}
+
+// Use the publisher's sorting and collision suffixes. Resolve only known Notes
+// headings. Never display a raw GA4 path or the visitor's query as a term.
+function dashboardHeadwords_(rows) {
+  const headings = sortDicData(rows.map(row => [row.values.de]));
+  const used = new Set();
+  const reserved = new Set(headings.map(row => 'term-' + normalizeForId(row[0])));
+  const names = new Map();
+  headings.forEach(row => {
+    const id = allocateUniqueTermId(normalizeForId(row[0]), used, reserved);
+    if (!id) return;
+    let slug = id.slice(5);
+    if (slug.length > 90 || /^(index|con|aux|prn|nul|com\d|lpt\d)$/.test(slug)) {
+      const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id, Utilities.Charset.UTF_8);
+      slug = slug.slice(0, 60) + '-' + bytes.slice(0, 8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+    }
+    const heading = row[0].replace(/\[\[score:[a-z][a-z0-9-]{0,95}\]\]/gi, '[…]').replace(/\s+/g, ' ').trim();
+    if (heading && heading.length <= 512) names.set(slug, heading);
+  });
+  return names;
+}
+
+function buildDashboardTermEntries_(report, notes) {
+  if (!report) return null;
+  const totals = { google: 0, bing: 0, other: 0, unmapped: 0, terms: [] };
+  const bySlug = new Map();
+  let names;
+  dashboardReportRows(report, 3).forEach(row => {
+    const [landing, page, source] = row.dimensions;
+    const slug = dashboardTermSlug_(landing);
+    const count = dashboardCount(row.metrics[0]);
+    if (!count || !slug || landing !== page) return;
+    const engine = source === 'google' || source === 'bing' ? source : 'other';
+    totals[engine] += count;
+    if (!names) names = dashboardHeadwords_(notes);
+    const term = names.get(slug);
+    if (!term) { totals.unmapped += count; return; }
+    if (!bySlug.has(slug)) bySlug.set(slug, { term, google: 0, bing: 0, other: 0 });
+    bySlug.get(slug)[engine] += count;
+  });
+  const sum = item => item.google + item.bing + item.other;
+  totals.terms = Array.from(bySlug.values()).sort((a, b) =>
+    sum(b) - sum(a) || a.term.localeCompare(b.term, 'de')).slice(0, 50);
+  return totals;
+}
+
 function dashboardLandingPageLabel(landingPage) {
   const path = String(landingPage || '').split('?')[0];
+  const slug = dashboardTermSlug_(path);
+  if (slug) return (path.startsWith('/gaswebapp-manual/en/') ? '英語版用語集' : '日本語版用語集') + '（' + slug + '）';
   const normalizedPath = normalizeDashboardPagePath(path);
   const page = DASHBOARD_PAGES.find(item => item.path === normalizedPath);
   return page ? page.page : (path && path !== '(not set)' ? path : '不明');
@@ -757,7 +859,7 @@ function runDashboardMonthlyPageViewsReport(propertyName, range, language) {
     metrics: [{ name: 'eventCount' }],
     dimensionFilter: dashboardAndFilter([
       dashboardExactFilter('eventName', 'page_view'),
-      dashboardInListFilter('pagePath', dashboardTrackedPagePaths_())
+      dashboardTrackedFilter_('pagePath', language)
     ]),
     limit: '100000'
   }, propertyName, language, 'pagePath');
@@ -774,10 +876,7 @@ function runDashboardMonthlyPageEngagementReport(propertyName, range, language) 
       { name: 'userEngagementDuration' },
       { name: 'activeUsers' }
     ],
-    dimensionFilter: dashboardInListFilter(
-      'pagePath',
-      dashboardTrackedPagePaths_()
-    ),
+    dimensionFilter: dashboardTrackedFilter_('pagePath', language),
     limit: '100000'
   }, propertyName, language, 'pagePath');
 }
@@ -1222,7 +1321,8 @@ function buildDashboardAnalyticsResponse(period, range, reports) {
     }
   });
 
-  const translationMaps = readDashboardTranslationMaps_();
+  const notes = readDashboardTranslationRows_();
+  const translationMaps = readDashboardTranslationMaps_(notes);
   const translationMap = translationMaps.ja;
   const englishTranslationMap = translationMaps.en;
   const allTermEntries = Object.keys(termAggregates).map(key => {
@@ -1336,6 +1436,7 @@ function buildDashboardAnalyticsResponse(period, range, reports) {
       searchSummary: previousSearchSummary
     },
     searchSummary: searchSummary,
+    dictionaryEntries: buildDashboardTermEntries_(reports.termLandings, notes),
     languageSummary: buildDashboardLanguageSummary_(reports.pageViews, reports.activity),
     searchMethods: searchMethods,
     retention: reports.retention || buildDashboardRetentionResponse(
@@ -1740,6 +1841,7 @@ function normalizeDashboardPagePath(value) {
     return '';
   }
   path = path.split(/[?#]/, 1)[0] || '/';
+  if (dashboardTermSlug_(path)) return DASHBOARD_DICTIONARY_PATH;
   path = path.replace(/^\/gaswebapp-manual\/en(?=\/|$)/, '/gaswebapp-manual');
   if (path === '/gaswebapp-manual/index.html') path = '/gaswebapp-manual/';
   if (path === '/gaswebapp-manual' || path === '/gaswebapp-manual/') {
@@ -1819,8 +1921,7 @@ function buildDashboardTranslationMap_(rows, column) {
   });
   return translations;
 }
-function readDashboardTranslationMaps_() {
-  const rows = readDashboardTranslationRows_();
+function readDashboardTranslationMaps_(rows = readDashboardTranslationRows_()) {
   return { ja: buildDashboardTranslationMap_(rows, 'ja'), en: buildDashboardTranslationMap_(rows, 'en') };
 }
 function readDashboardTranslationMap(column) {
@@ -1850,10 +1951,7 @@ function dashboardLanguageRequest_(request, language, basis) {
     if (basis === 'customUser:gmt_initial_language') {
       filters.push(dashboardExactFilter(basis, language));
     } else {
-      filters.push(dashboardInListFilter(
-        basis || 'pagePath',
-        dashboardTrackedPagePaths_().filter(path => dashboardSiteLanguage_('', path) === language)
-      ));
+      filters.push(dashboardTrackedFilter_(basis || 'pagePath', language));
     }
   }
   request.dimensionFilter = dashboardAndFilter(filters);
@@ -1884,7 +1982,13 @@ function deduplicateDashboardEngagement_(propertyName, range, report, monthly, l
     dateRanges: [range],
     dimensions: monthly ? [{ name: 'yearMonth' }] : [],
     metrics: [{ name: 'userEngagementDuration' }, { name: 'activeUsers' }],
-    dimensionFilter: dashboardInListFilter('pagePath', Array.from(groups[path])),
+    // Avoid an inListFilter with thousands of aliases for a single dictionary.
+    dimensionFilter: path === DASHBOARD_DICTIONARY_PATH
+      ? { orGroup: { expressions: [
+          dashboardInListFilter('pagePath', [path, path.replace('/mahler-', '/en/mahler-')]),
+          dashboardTermFilter_('pagePath', language)
+        ] } }
+      : dashboardInListFilter('pagePath', Array.from(groups[path])),
     limit: '100000'
   }, language, 'pagePath'));
   // Five is the GA4 batch API limit; batching avoids a request round trip per page.
