@@ -51,6 +51,7 @@ const tests = Object.freeze({
     'dashboard-language-filter': '言語別の集計と重複除外',
     'dashboard-languages': 'ダッシュボードの日英利用状況の集計',
     'dashboard-translation-reads': 'ダッシュボードの訳語読取りと列移動への対応',
+    'indexnow': 'IndexNowの日英差分・公開後通知・未送信分の再試行',
     'data-loader': '検索データの並行読込みと再試行',
     'dictionary-abbreviation-links': '用語集の略記リンク',
     'dictionary-candidate-wizard': '辞書登録画面の入力確認と失敗時の復旧',

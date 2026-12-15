@@ -39,7 +39,7 @@ function decorateHtml(html, options = {}) {
     }
     return html;
 }
-function updateSitemap(xml, changed, today, englishEnabled) {
+function affectedPages(changed) {
     const mapping = {
         'mahler.json': ['mahler.html', 'terms_search.html'],
         'richard_wagner.json': ['richard_wagner.html', 'rw_terms_search.html'],
@@ -56,6 +56,10 @@ function updateSitemap(xml, changed, today, englishEnabled) {
             for (const page of mapping[logical.split('/').pop()] || []) targets.add(prefix + 'mahler-search-app/' + page);
         }
     }
+    return targets;
+}
+function updateSitemap(xml, changed, today, englishEnabled) {
+    const targets = affectedPages(changed);
     const existing = new Map();
     let next = xml.replace(/<url>[\s\S]*?<\/url>/g, block => {
         const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1];
@@ -78,4 +82,4 @@ function updateSitemap(xml, changed, today, englishEnabled) {
     }
     return next;
 }
-module.exports = { siteUrl, pagePaths, canonicalPath, canonicalUrl, decorateHtml, updateSitemap };
+module.exports = { siteUrl, pagePaths, canonicalPath, canonicalUrl, decorateHtml, affectedPages, updateSitemap };

@@ -235,8 +235,8 @@ function shell(source) {
             '<script>if(/^#letter-(?:[A-Z]|OTHER)$/.test(location.hash))location.replace("../dic.html"+location.hash)</script>' +
             '</head><body><a href="../dic.html">' + dictionary + '</a></body></html>\n';
     }
-    function entryPage(entry) {
-        const { id, row, file, heading, body } = entry;
+    function entryDetails(entry) {
+        const { id, row, heading, body } = entry;
         const item = source.forms[id.slice(5)];
         const variants = item?.id === id && Array.isArray(item.exampleVariants)
             ? [...new Set(item.exampleVariants.filter(v => typeof v === 'string' && v && v !== heading && v.length < 80))] : [];
@@ -262,10 +262,15 @@ function shell(source) {
         const content = '<div id="listContainer">' + main + '</div>\n<p class="entry-nav" data-nosnippet>' +
             '<a href="../dic.html#' + id + '">' + (en ? 'View this entry in the full dictionary' : '用語集のこの項目を開く') + '</a>' +
             '</p>' + credits;
+        return { title, description, content, variants };
+    }
+    function entryPage(entry) {
+        const { file, heading } = entry;
+        const { title, description, content, variants } = entryDetails(entry);
         return render(file, title, description, content, { '@type': 'DefinedTerm', name: heading, description,
             ...(variants.length ? { alternateName: variants } : {}), inDefinedTermSet: siteUrl + prefix + 'dic.html' }, entry);
     }
-    return { legacyRedirect, entryPage };
+    return { legacyRedirect, entryPage, entryDetails };
 }
 // Publish the existing headings first. A partial response or a browser without
 // JavaScript can follow every link before the larger explanatory text arrives.

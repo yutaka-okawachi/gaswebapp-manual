@@ -8,6 +8,7 @@ const editorHead = require('./gas-head');
 const artifacts = require('./artifacts');
 const bilingual = require('./bilingual');
 const publication = require('./publish');
+const indexNow = require('./indexnow');
 const { validateDataCandidate } = require('./data-review');
 const logger = require('./logger');
 const timing = require('./timing');
@@ -187,9 +188,12 @@ async function verify(state, settings, credential, slug, save, gateTicket, conti
     }
 
     state.lastSuccess = { commit: receipt.commit, releaseId: receipt.manifest.releaseId, gasHash: state.gasHash, verifiedAt: new Date().toISOString() };
+    // Save the verified range together with the publication receipt, before any optional network call.
+    indexNow.enqueue(state, receipt, slug);
     delete state.pending;
     delete state.ownedData;
     save();
+    if (!continueData) await indexNow.flush(state, save, slug, receipt.baseUrl);
     if (continueData) logger.info('保留していた公開確認が完了しました。続けて最新シートの取得へ進みます。');
     else logger.finish('同期完了: GitHub Pages の公開内容を確認しました。' + (!needsDashboard ? '' : ' ダッシュボード API も正常です。'));
 }
@@ -429,7 +433,7 @@ async function main(args = process.argv.slice(2), hooks = {}) {
         await timing.measure('gas-head-commit', () => editorHead.preflight(settings));
         bilingual.assertPolicyUnchanged(gateTicket);
         const receiptData = {
-            baseUrl, manifest, documentsOnly: selected.documentsOnly,
+            baseUrl, manifest, indexNowBase: remote, documentsOnly: selected.documentsOnly,
             ...(opt.mode === DataOnly ? { dataOnlyGasHash: plannedGas, dataReviewBase: remote } : {})
         };
         const receiptCommit = repository.commitChanges(artifactCommitMsg, releaseCandidate, opt.mode === DataOnly ? {
@@ -452,7 +456,8 @@ async function main(args = process.argv.slice(2), hooks = {}) {
             state.lastSuccess.gasHash === state.gasHash) {
             delete state.ownedData;
             save();
-            logger.finish('最新状態を確認しました。公開済みの内容に変更がないため、再送信・再公開は行いません。');
+            await indexNow.flush(state, save, slug, baseUrl);
+            logger.finish('最新状態を確認しました。公開済みの内容に変更がないため、GitHub への再送信・再公開は行いません。');
             return;
         }
         state.pending = { ...receiptData, commit: receiptCommit, dashboardRequired };

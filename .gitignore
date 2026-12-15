@@ -13,6 +13,7 @@
 # ログファイル
 *.log
 *.txt
+!/indexnow.txt
 gitlog.txt
 webapp_response.txt
 sync-data_output.log

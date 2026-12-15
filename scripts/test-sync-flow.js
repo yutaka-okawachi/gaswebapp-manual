@@ -112,6 +112,18 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
                 refreshStage: () => { events.push('english-refresh'); }
             },
             './data-review': { validateDataCandidate: async ({commit}) => { assert.equal(commit, head); events.push('isolated-review'); if (reviewFailure) { reviewFailure = false; throw new Error('review timeout'); } } },
+            './indexnow': {
+                enqueue: (state, receipt) => {
+                    assert(events.includes('verify'));
+                    assert.equal(receipt.indexNowBase, noChange ? head : mode === 'DataOnly' ? startingHead : 'remote-head');
+                    events.push('enqueue');
+                },
+                flush: async state => {
+                    assert(!state.pending && state.lastSuccess.commit === head);
+                    assert(!core.readJson(stateFile).pending);
+                    events.push('indexnow');
+                }
+            },
             './publish': {
                 token: () => 'secret', preflight: async () => 'https://example.test/',
                 push: commit => { assert.equal(commit, head, 'Push must name the validated commit'); events.push('push'); pushedToMain = commit; },
@@ -364,12 +376,15 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
     assert.equal(skipped.events.filter(e => e === 'dashboard-policy').length, 1, 'Resume uses persisted decision');
     assert.equal(skipped.events.filter(e => e === 'verify').length, 2, 'Pages check still runs');
     assert.ok(!skipped.events.includes('api'));
+    assert.equal(skipped.events.filter(e => e === 'indexnow').length, 1);
+    assert.ok(skipped.events.indexOf('enqueue') > skipped.events.lastIndexOf('verify'));
     await scenario({ failCheck: true });
     await scenario({ failSnapshot: true });
     await scenario({ failFinalCheck: true });
     await scenario({ failFetch: true, currentGas: true });
     await scenario({ noChange: true, currentGas: true, dashboardRequired: false });
-    await scenario({ mode: 'DataOnly', noChange: true, currentGas: true, dashboardRequired: false });
+    const unchanged = await scenario({ mode: 'DataOnly', noChange: true, currentGas: true, dashboardRequired: false });
+    assert(!unchanged.events.includes('enqueue') && unchanged.events.includes('indexnow'));
     const mixed = await scenario({ siteChanges: true, currentGas: true, args: [] });
     assert.equal(mixed.events.filter(event => event === 'snapshot').length, 1);
     assert.equal(mixed.events.filter(event => event === 'tests').length, 1);
@@ -380,9 +395,11 @@ async function scenario({ failCheck = false, failSnapshot = false, failPublish =
     await scenario({ failHeadAt: 2, sourceChanges: true });
     await scenario({ failHeadAt: 3 });
     await scenario({ failPublish: true, blockResume: true });
-    await scenario({ mode: 'Check' });
+    const dry = await scenario({ mode: 'Check' });
+    assert(!dry.events.includes('indexnow') && !dry.events.includes('enqueue'));
     const isolated = await scenario({ mode: 'DataOnly', currentGas: true });
     assert.ok(!isolated.events.includes('tests'));
+    assert.deepEqual(isolated.events.slice(-5), ['verify', 'api', 'enqueue', 'indexnow', 'finish']);
     assert.ok(isolated.events.indexOf('isolated-review') < isolated.events.indexOf('push') && isolated.events.includes('isolated-review'));
     await scenario({ mode: 'DataOnly', currentGas: true, failPublish: true, resumeMode: 'DataOnly' });
     await scenario({ mode: 'DataOnly', currentGas: true, failDataReview: true });

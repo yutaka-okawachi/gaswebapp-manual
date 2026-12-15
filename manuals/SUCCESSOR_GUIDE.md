@@ -44,6 +44,7 @@
 * [ ] **GitHub リポジトリ**: `gaswebapp-manual`へ自分のアカウントでアクセスでき、公開担当ならWrite以上の権限とPages・Actions等の確認権限があることを管理者と確認する。ルート用`yutaka-okawachi.github.io`はホスト直下のrobots.txtも担当する場合にアクセスを引き継ぐ。通常の本文・データ更新に両repoの変更は不要。
 
 * [ ] **GA4・Search Console・Bing Webmaster Tools** の対象サイトを後継者が管理できることを確認する．トップの所有権確認タグを残し，[検索サービスごとの状況](DEVELOPER_GUIDE.md#search-checks)と[用語別の訪問集計](DASHBOARD_GUIDE.md#web-term-entries)を引き継ぐ．
+* [ ] [IndexNow](DEVELOPER_GUIDE.md#indexnow) の公開確認ファイル `indexnow.txt` を維持し，旧PCの通知保留の有無を確認する．専用のログインやGAS設定の追加は不要．
 * [ ] **ダッシュボード**: Sitesプロジェクト、画面用リポジトリ、公開URL、所有者アカウントの管理方法を引き継ぐ。詳細は[ダッシュボードマニュアル](DASHBOARD_GUIDE.md)。
 * [ ] **GAS実行主体**: 固定デプロイの管理者、実行アカウント、トリガー、GA4読み取り権限を確認する。シート共有だけで運用が引き継がれたとは判断しない。
 

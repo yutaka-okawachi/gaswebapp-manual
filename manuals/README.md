@@ -84,6 +84,8 @@ Notesの日本語本文（見出し名 `ja`）・英語本文（`en`）では、
 
 用語の追加・修正は日英の一覧・[用語別URL](DEVELOPER_GUIDE.md#term-pages)・サイトマップにまとめて反映されます．公開後の確認は[日英の用語集の表示と移動](BILINGUAL_SYNC.md#公開urlと言語情報)，[Bing と Google の確認](DEVELOPER_GUIDE.md#search-checks)，[Web検索から直接開かれた用語の集計](DASHBOARD_GUIDE.md#web-term-entries)を参照してください．
 
+[IndexNow](DEVELOPER_GUIDE.md#indexnow) は，公開確認後にBingなどの参加検索エンジンへ変更のあるURLを自動通知します．「通知を保留」と表示されてもサイトは公開済みです．次の通常同期で未送信分も処理します．
+
 **前提：** 公開してよい変更だけが作業フォルダにあり、main・origin・他担当の作業・未完了Git操作を確認できていること。同期は許可対象の未コミット文書等もまとめてコミットするため、別作業を混在させません。未コミット変更がある場合は公開前に変更一覧を表示して `[y/N]` 確認を行います（事前確認済みの場合は `-Yes` で省略できます）。
 
 シートの変更は **`.\sync-data.ps1`** または `02_RUN_SYNC.bat` で反映します。サイトの手動変更や GAS の更新を伴う場合は、差分を確認し **`.\sync-data.ps1 -Mode Auto`** を使います。モードの正本、実行前確認、完了の判定は[日常保守第1〜2章](DEVELOPER_GUIDE.md#1-日常の作業)に集約しています。

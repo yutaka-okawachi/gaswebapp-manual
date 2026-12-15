@@ -36,6 +36,7 @@ async function route(apply, fail) {
         './git': { preflight: () => [], changed: forbidden }, './gas': {}, './gas-head': {}, './artifacts': {},
         './bilingual': { publicationTicket: () => ({}), assertPublicTree() {} }, './publish': {},
         './data-review': { validateDataCandidate: forbidden },
+        './indexnow': { enqueue: forbidden, flush: forbidden },
         './timing': { start() {}, end() {} }, './logger': { header() {}, info() {}, success() {} },
         '../build-site': { build: forbidden }, '../check-local': { check: forbidden },
         './recovery': { recover: async opt => { calls++; assert.equal(!!opt.applyRecovery, apply); if (fail) throw Error('staged failure'); } }

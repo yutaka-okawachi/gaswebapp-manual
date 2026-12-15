@@ -6,7 +6,7 @@ const { publicFiles } = require('./sync/artifacts');
 const { assertReleaseManifest } = require('./sync/bilingual');
 const releasePath = 'mahler-search-app/release.json';
 const legacyAssets = ['apple-touch-icon.png', 'favicon.png', 'favicon_original.png', 'ogp.png',
-    'google34b939d4db375916.html'];
+    'google34b939d4db375916.html', 'indexnow.txt'];
 
 function read(directory, relative) {
     const file = path.join(directory, relative);
