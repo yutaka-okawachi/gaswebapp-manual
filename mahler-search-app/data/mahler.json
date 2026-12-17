@@ -1604,7 +1604,7 @@
   {"de":"Nachlassen im Tempo","de_normalized":"nachlassen im tempo","ja":"テンポを緩めて","data":"M-h-h-268-all&"},
   {"de":"Nachlassend","de_normalized":"nachlassend","ja":"緩めて","data":"M-6-1-362-all&"},
   {"de":"näher","de_normalized":"naeher","ja":"より近くで","data":"M-2-5-462-tr&"},
-  {"de":"näher kommend","de_normalized":"naeher kommend","ja":"より近くに近づいてくる","data":"M-6-1-201-hgl&"},
+  {"de":"näher kommend","de_normalized":"naeher kommend","ja":"近づいてくる","data":"M-6-1-201-hgl&"},
   {"de":"nat.","de_normalized":"nat.","ja":"本来の（弓の位置で），（ハーモニクス等ではなく）普通の（奏法で）","data":"M-6-1-175-v2,va&M-6-1-218-hr&M-6-1-220-hr&"},
   {"de":"natürlich","de_normalized":"natuerlich","ja":"本来の（弓の位置で），（ハーモニクス等ではなく）普通の（奏法で）","data":"M-1-4-248-v1,v2,va&M-2-1-190-va,vc&M-2-1-192-va,vc&M-2-1-194-va,vc&M-2-5-36-hp&M-2-5-434-hp&M-3-1-229-vc&M-3-1-233-hp&M-3-3-422-v2&M-3-3-424-vc&M-4-1-187-va&M-6-1-186-v1,v2&M-6-4-29-hp&M-6-4-74-hp&M-8-t2-1138-v2&M-8-t2-1256-hp&M-9-3-458-v2&M-9-3-464-v1&"},
   {"de":"natürlich drängend","de_normalized":"natuerlich draengend","ja":"自然に切迫して","data":"M-6-2-111-all&M-6-2-140-all&"},
