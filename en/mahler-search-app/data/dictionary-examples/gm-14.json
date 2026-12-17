@@ -1,6 +1,6 @@
 [
   {"__exampleOrder":63,"de":"1. Pk. As nach A","de_normalized":"1. pk. as nach a","ja":"Player 1: retune A-flat to A.","en":"Player 1: retune A-flat to A.","data":"M-3-1-158-pau&"},
-  {"__exampleOrder":74,"de":"1. Tromp. zart hervortretend!","de_normalized":"1. tromp. zart hervortretend!","ja":"1st trumpet: delicately, bring out!","en":"1st trumpet: delicately, bring out!","data":"M-3-6-251-tr&"},
+  {"__exampleOrder":74,"de":"1. Tromp. zart hervortretend!","de_normalized":"1. tromp. zart hervortretend!","ja":"1st trumpet: bring out the part delicately!","en":"1st trumpet: bring out the part delicately!","data":"M-3-6-251-tr&"},
   {"__exampleOrder":76,"de":"1. u. 2. Fl. nehmen Picc. (2. u. 3. )","de_normalized":"1. u. 2. fl. nehmen picc. (2. u. 3. )","ja":"Flutes 1 and 2 change to piccolos (2 and 3).","en":"Flutes 1 and 2 change to piccolos (2 and 3).","data":"M-b2-t2-40-fl&"},
   {"__exampleOrder":80,"de":"1. Viol. 4 fach getheilt","de_normalized":"1. viol. 4 fach getheilt","ja":"First violins divisi in four groups.","en":"First violins divisi in four groups.","data":"M-3-3-466-v1&M-3-3-485-v1&M-3-3-497-v1&"},
   {"__exampleOrder":126,"de":"2. Pauk.","de_normalized":"2. pauk.","ja":"Second timpanist.","en":"Second timpanist.","data":"M-6-4-612-pau&"},

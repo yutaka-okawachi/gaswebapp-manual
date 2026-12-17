@@ -17,7 +17,7 @@
   {"__exampleOrder":248,"de":"a tempo, aber etwas gemessen","de_normalized":"a tempo, aber etwas gemessen","ja":"もとの速さで，しかしいくらか落ち着いて","data":"M-102-2-478-all&"},
   {"__exampleOrder":272,"de":"abwechselnd mit einem Tam-tam, welches höher klingt als das 1. und mit Tam-tam (hoch) bezeichnet ist","de_normalized":"abwechselnd mit einem tam-tam, welches hoeher klingt als das 1. und mit tam-tam (hoch) bezeichnet ist","ja":"（シンバル奏者は）1stより高い音が出るタムタムと持ち替え．このタムタムは「Tam-tam (hoch)」と表記される","data":"M-2-1-0-tam,bec&"},
   {"__exampleOrder":275,"de":"Achtung auf den Wechsel der betonten und unbetonten Noten.","de_normalized":"achtung auf den wechsel der betonten und unbetonten noten.","ja":"アクセントのある音とない音の交替に注意","data":"M-7-3-4-pau&"},
-  {"__exampleOrder":288,"de":"Alle Harfen und Klavier","de_normalized":"alle harfen und klavier","ja":"全員のハープとピアノで","data":"M-8-t2-823-hp,klv&"},
+  {"__exampleOrder":288,"de":"Alle Harfen und Klavier","de_normalized":"alle harfen und klavier","ja":"ハープ全員とピアノで","data":"M-8-t2-823-hp,klv&"},
   {"__exampleOrder":312,"de":"Allmählich belebend","de_normalized":"allmaehlich belebend","ja":"徐々に活気づいて","data":"M-a-4-45-all&"},
   {"__exampleOrder":316,"de":"Allmählich etwas eilend, doch nie überhetzt","de_normalized":"allmaehlich etwas eilend, doch nie ueberhetzt","ja":"徐々にいくらか急いで，しかし決して慌ただしくならないで","data":"M-9-2-496-all&"},
   {"__exampleOrder":319,"de":"Allmählich etwas gehaltener","de_normalized":"allmaehlich etwas gehaltener","ja":"徐々にいくらか，より抑えた運びで","data":"M-6-1-196-all&"},
