@@ -109,7 +109,7 @@ Richard Wagner（リヒャルト・ワーグナー）、Gustav Mahler（グス�
 - 後継者として新しく担当する方：[継承者マニュアル](./manuals/SUCCESSOR_GUIDE.md)から権限・資産を確認します。
 - 本人が新しいPCへ移る方：[PC移行マニュアル](./manuals/PC_MIGRATION_GUIDE.md)から設定・再認証・初回確認を進めます。
 - スプレッドシートの日々の保守操作を確認する方：[日常保守（操作早見）](./manuals/DAILY_MAINTENANCE.md)へ。用語の登録・編集、選択行の空欄補完、並べ替えの手順をまとめています。
-- 設定済みPCで同期・詳細運用・復旧を行う方：[日常保守マニュアル](./manuals/DEVELOPER_GUIDE.md)へ。シートの更新には `.\sync-data.ps1`，手動変更したサイトやGASも公開するときは差分を確認して `.\sync-data.ps1 -Mode Auto` を使います．
+- 設定済みPCで同期・詳細運用・復旧を行う方は[日常保守マニュアル](./manuals/DEVELOPER_GUIDE.md)へ。公開する差分を確認し、通常は引数なしの `.\sync-data.ps1` を一度実行します。最新シート・サイトの手動変更・必要なGAS更新をまとめて反映します。
 - [IndexNowの更新通知](./manuals/DEVELOPER_GUIDE.md#indexnow)は，公開確認後に `sync-data` が行います．用語ごとの送信操作は不要です．
 - 検索からの訪問を確認する方は，[Bing と Google の確認](./manuals/DEVELOPER_GUIDE.md#search-checks)と[Web検索から直接開かれた用語](./manuals/DASHBOARD_GUIDE.md#web-term-entries)を参照してください．
 

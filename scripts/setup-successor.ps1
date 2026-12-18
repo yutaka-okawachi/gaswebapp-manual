@@ -212,7 +212,7 @@ if ($SkipSyncTest) {
     Write-Host "-SkipSyncTest が指定されているため、同期テストをスキップしました。" -ForegroundColor Yellow
 } elseif (Test-Path (Join-Path $repoRoot "sync-data.ps1")) {
     if (Ask-YesNo "最後に同期テストを行いますか？" $false) {
-        & (Join-Path $repoRoot "sync-data.ps1")
+        & (Join-Path $repoRoot "sync-data.ps1") -Mode DataOnly
     } else {
         Write-Host "同期テストはスキップしました。必要になったら 02_RUN_SYNC.bat をダブルクリックしてください。" -ForegroundColor Yellow
     }

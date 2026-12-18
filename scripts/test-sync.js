@@ -34,6 +34,9 @@ assert.strictEqual(options(['--message', 'literal $(secret) `text`']).message, '
 assert.strictEqual(options([]).yes, false);
 assert.strictEqual(options(['--yes']).yes, true);
 assert.deepStrictEqual([...fs.readFileSync(path.join(root, 'sync-data.ps1')).slice(0, 3)], [0xef, 0xbb, 0xbf], 'sync-data.ps1 must keep UTF-8 BOM for Windows PowerShell 5.1');
+assert.match(fs.readFileSync(path.join(root, 'sync-data.ps1'), 'utf8'), /\[string\]\$Mode\s*=\s*'Auto'/, 'The no-argument sync entry point must run Auto');
+assert.match(fs.readFileSync(path.join(root, '02_RUN_SYNC.bat'), 'utf8'), /^powershell[^\r\n]*-File "\.\\sync-data\.ps1"\r?$/mi, 'The normal batch launcher must use the no-argument wrapper');
+assert.match(fs.readFileSync(path.join(root, 'scripts/setup-successor.ps1'), 'utf8'), /&\s*\(Join-Path \$repoRoot "sync-data\.ps1"\) -Mode DataOnly/, 'Optional successor test must keep its explicitly narrow scope');
 
 // formatJson 仕様テスト
 const rsSample = [{ Oper: 'guntram', page: 16 }, { Oper: 'guntram', page: 17 }];

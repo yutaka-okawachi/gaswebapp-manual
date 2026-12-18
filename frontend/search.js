@@ -89,20 +89,49 @@ window.aReverseMap = Object.entries(window.aMapping).reduce((acc, [key, value]) 
 window.dMapping = {
     "all": "ALLE", "dir": "Dirigent", "v1": "Violine1", "v2": "Violine2", "va": "Bratsche", "vc": "Violoncello",
     "kb": "Kontrabaß", "sv": "Solo Violine", "sva": "Solo Bratsche", "svc": "Solo Violoncello", "skb": "Solo Kontrabaß",
-    "fl": "Flöte", "pic": "Piccolo", "ob": "Oboe", "eh": "Englischhorn", "cl": "Klarinette", "escl": "Es-Klarinette",
+    "fl": "Flöte", "pic": "Piccolo", "ob": "Oboe", "obd": "Oboe d’amore", "eh": "Englischhorn", "cl": "Klarinette", "escl": "Es-Klarinette",
     "bcl": "Bassklarinette", "fg": "Fagott", "cfg": "Kontrafagott", "tr": "Trompete", "pis": "Piston",
     "phr": "Posthorn", "hr": "Horn", "thr": "Tenorhorn", "ohr": "Obligates Horn", "fhr": "Flügelhorn",
     "whr": "Waldhorn", "pos": "Posaune", "bt": "Basstuba", "pau": "Pauken", "gtr": "Große Trommel",
-    "ktr": "Kleine Trommel", "mtr": "Militär Trommel", "bec": "Becken", "tam": "Tam-tam", "tri": "Triangel",
+    "ktr": "Kleine Trommel", "mtr": "Militär Trommel", "tbr": "Tambourin", "bec": "Becken", "tam": "Tam-tam", "tri": "Triangel",
     "gls": "Glockenspiel", "hgl": "Herdenglocken", "gl": "Glocken", "ham": "Hammer", "rt": "Rute",
     "cel": "Celesta", "hp": "Harfe", "org": "Orgel", "klv": "Klavier", "har": "Harmonium", "git": "Gitarre",
     "man": "Mandoline", "sop": "Sopran", "alt": "Alto", "ten": "Tenor", "bar": "Bariton", "bass": "Bass",
-    "sop1": "Sopran1", "sop2": "Sopran2", "alt1": "Alto1", "alt2": "Alto2", "kalt": "Knabe(Alto)",
+    "sop1": "Sopran1", "sop2": "Sopran2", "sop3": "Sopran3", "alt1": "Alto1", "alt2": "Alto2",
+    "ksop": "Knabe(Sopran)", "kalt": "Knabe(Alto)",
     "chor": "Chor", "chor1": "Chor1", "chor2": "Chor2", "fchor": "frauen Chor", "kchor": "knaben Chor",
     "sti": "Stimme"
 };
 
 window.dReverseMap = { ...window.dMapping };
+
+function createMahlerInstrumentMatcher(instruments, includeOrchestraAll) {
+    const groupAllMap = {
+        "all_strings": ["v1", "v2", "va", "vc", "kb", "sv", "sva", "svc", "skb"],
+        "all_woodwinds": ["fl", "pic", "ob", "obd", "eh", "cl", "escl", "bcl", "fg", "cfg"],
+        "all_brass": ["tr", "pis", "phr", "hr", "thr", "ohr", "fhr", "whr", "pos", "bt"],
+        "all_percussions": ["pau", "gtr", "ktr", "mtr", "tbr", "bec", "tam", "tri", "gls", "hgl", "gl", "ham", "rt", "cel", "hp", "org", "klv", "har", "git", "man"],
+        "all_vocal": ["sop", "alt", "ten", "bar", "bass", "sop1", "sop2", "sop3", "alt1", "alt2", "ksop", "kalt", "chor", "chor1", "chor2", "fchor", "kchor", "sti"]
+    };
+
+    const allInstruments = instruments.includes('ALL_GLOBAL');
+    const selected = new Set();
+    for (const value of instruments) {
+        const key = value.toLowerCase();
+        if (Object.hasOwn(groupAllMap, key)) {
+            groupAllMap[key].forEach(code => selected.add(code));
+        } else if (Object.hasOwn(window.dMapping, key)) {
+            selected.add(key);
+        }
+    }
+
+    // 「全楽器」は新しい略号も含む。全体指示の all はラジオボタンで独立に指定する。
+    return code => {
+        const key = code.toLowerCase();
+        if (key === 'all') return includeOrchestraAll;
+        return key !== '' && (allInstruments || selected.has(key));
+    };
+}
 
 function formatMovementNumber(a, b) {
     const specialMapping = {
@@ -131,35 +160,7 @@ window.searchMahlerDataLocal = function (choice1Arr, choice2Arr, includeOrchestr
             : '<div class="result-message">データが読み込まれていません。</div>';
     }
 
-    const groupAllMap = {
-        "all_strings": ["v1", "v2", "va", "vc", "kb", "sv", "sva", "svc", "skb"],
-        "all_woodwinds": ["fl", "pic", "ob", "eh", "cl", "escl", "bcl", "fg", "cfg"],
-        "all_brass": ["tr", "pis", "phr", "hr", "thr", "ohr", "fhr", "whr", "pos", "bt"],
-        "all_percussions": ["pau", "gtr", "ktr", "mtr", "bec", "tam", "tri", "gls", "hgl", "gl", "ham", "rt", "cel", "hp", "org", "klv", "har", "git", "man"],
-        "all_vocal": ["sop", "alt", "ten", "bar", "bass", "sop1", "sop2", "alt1", "alt2", "kalt", "chor", "chor1", "chor2", "fchor", "kchor", "sti"]
-    };
-
-    let finalInstruments = new Set();
-
-    if (choice2Arr.includes('ALL_GLOBAL')) {
-        Object.keys(window.dMapping).forEach(code => {
-            if (code !== 'all') finalInstruments.add(code);
-        });
-        finalInstruments.add('all');
-    } else {
-        choice2Arr.forEach(val => {
-            const lowerVal = val.toLowerCase();
-            if (groupAllMap[lowerVal]) {
-                groupAllMap[lowerVal].forEach(code => finalInstruments.add(code));
-            } else if (window.dMapping[lowerVal]) {
-                finalInstruments.add(lowerVal);
-            }
-        });
-    }
-
-    if (includeOrchestraAll) {
-        finalInstruments.add('all');
-    }
+    const matchesInstrument = createMahlerInstrumentMatcher(choice2Arr, includeOrchestraAll);
 
     let resultHTML = '';
     let totalMatches = 0;
@@ -185,14 +186,7 @@ window.searchMahlerDataLocal = function (choice1Arr, choice2Arr, includeOrchestr
                 let aMatch = choice1Arr.includes('ALL') || choice1Arr.some(choice => window.aMapping[choice.toLowerCase()] === a);
 
                 const dArr = d.split(',').map(x => x.trim());
-                let dMatch = dArr.some(origCode => {
-                    const codeLower = origCode.toLowerCase();
-                    if (includeOrchestraAll) {
-                        return finalInstruments.has(codeLower) || codeLower === 'all';
-                    } else {
-                        return finalInstruments.has(codeLower) && codeLower !== 'all';
-                    }
-                });
+                const dMatch = dArr.some(matchesInstrument);
 
                 if (aMatch && dMatch) {
                     totalMatches++;
