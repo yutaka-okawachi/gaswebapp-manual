@@ -87,9 +87,63 @@ function analyticsGroup(head, group) {
     assert(result.includes("content_group: '" + group + "'"), 'Missing dictionary analytics configuration');
     return result;
 }
+// Shared by the two published views. Only open rows need their full markup.
+// One request per group, including when the "open all" button is used.
+function installDetails(list, dictionaryURL) {
+    const requests = new Map();
+    const pending = new Set();
+    const clicked = new WeakSet();
+    list.addEventListener('click', event => {
+        const row = event.target.closest('dt')?.closest('.row');
+        if (row?.dataset.details && !row.classList.contains('accordion-open')) clicked.add(row);
+    }, true);
+    async function fill(row) {
+        const file = row.dataset.details;
+        if (!/^details-[a-f0-9]{16}\.json$/.test(file) || pending.has(row) ||
+            !row.classList.contains('accordion-open')) return;
+        pending.add(row);
+        try {
+            if (!requests.has(file)) {
+                const url = new URL('terms/' + file, dictionaryURL);
+                requests.set(file, fetch(url, { mode: 'same-origin', redirect: 'error' }).then(response => {
+                    if (!response.ok) throw Error('Unavailable dictionary details');
+                    return response.json();
+                }));
+            }
+            const group = await requests.get(file);
+            if (!row.classList.contains('accordion-open')) return;
+            const template = document.createElement('template');
+            template.innerHTML = group[row.id];
+            const [sources, translation] = template.content.children;
+            if (!sources?.matches('div.dt-details') || !translation?.matches('dd.translation')) {
+                throw Error('Incomplete dictionary details');
+            }
+            // Resolve example links relative to dic.html even on a term URL.
+            for (const link of template.content.querySelectorAll('a[href]')) {
+                const href = link.getAttribute('href');
+                if (!/^(?:[a-z]+:|[/#])/i.test(href)) link.href = new URL(href, dictionaryURL).href;
+            }
+            row.querySelector('dt').appendChild(sources);
+            row.querySelector('dd').replaceWith(translation);
+            delete row.dataset.details;
+            if (clicked.has(row)) prefetchDictionaryExamples(row);
+        } catch {
+            // The static excerpt and direct link remain usable. Retry on reopen.
+            requests.delete(file);
+        } finally {
+            pending.delete(row);
+            clicked.delete(row);
+        }
+    }
+    const observer = new MutationObserver(records => {
+        for (const record of records) fill(record.target);
+    });
+    observer.observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    list.dataset.accordionReady = '1';
+}
 // Runs in the published entry. Keep its own URL and static definition while
 // assembling the same dictionary around it. No redirect or search referrer.
-async function openInDictionary() {
+async function openInDictionary(installDetails) {
     const list = document.getElementById('listContainer');
     const initial = list.querySelector('.row');
     const url = new URL('../dic.html', location.href);
@@ -97,9 +151,11 @@ async function openInDictionary() {
     if (!response.ok) return;
     const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
     const rows = Array.from(doc.querySelectorAll('#listContainer .row'));
-    const parts = Array.from(doc.getElementById('entry-details').content.children);
-    const target = doc.getElementById(initial.id);
-    if (!target || parts.length !== rows.length * 2 || doc.documentElement.lang !== document.documentElement.lang) return;
+    const index = rows.findIndex(row => row.id === initial.id);
+    if (index < 0 || !rows.every(row => row.dataset.details) || doc.documentElement.lang !== document.documentElement.lang) return;
+    // Retain the actual entry, including its H1, variants, and direct cross-references.
+    const target = initial;
+    rows[index] = target;
 
     const rebaseLinks = root => {
         for (const a of root.querySelectorAll('a[href]')) {
@@ -107,38 +163,26 @@ async function openInDictionary() {
             if (!/^(?:[a-z]+:|[/#])/i.test(href)) a.setAttribute('href', '../' + href);
         }
     };
-    // Only the selected explanation is initially displayed. The other entries
-    // stay in the inert template until their accordion opens, including via hash.
-    const details = new Map();
-    for (const [i, row] of rows.entries()) {
+    const related = new Map();
+    for (const row of rows) {
+        if (row === target) continue;
         const link = row.querySelector('a.term-page');
-        link.replaceWith(...link.childNodes);
-        details.set(row, [parts[2 * i], parts[2 * i + 1]]);
+        const file = link.getAttribute('href').slice('terms/'.length);
+        link.setAttribute('href', file);
+        row.querySelector('dd a').setAttribute('href', file);
+        related.set(file, row.id);
     }
-    function fill(row) {
-        if (!details.has(row)) return;
-        const [sources, translation] = details.get(row);
-        rebaseLinks(sources);
-        rebaseLinks(translation);
-        row.querySelector('dt').appendChild(sources);
-        row.appendChild(translation);
-        details.delete(row);
-    }
-    fill(target);
-    target.classList.toggle('accordion-open', initial.classList.contains('accordion-open'));
-    const observer = new MutationObserver(records => {
-        for (const { target: row } of records) {
-            if (row.classList.contains('accordion-open')) fill(row);
-        }
-        if (!details.size) observer.disconnect();
-    });
-    for (const row of rows) observer.observe(row, { attributes: true, attributeFilter: ['class'] });
     list.addEventListener('click', event => {
-        const dt = event.target.closest('dt');
-        if (dt) fill(dt.closest('.row'));
-    }, true);
+        const a = event.target.closest('a.term-link');
+        const id = a && related.get(a.getAttribute('href'));
+        if (id && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+            event.preventDefault();
+            navigateToHash(id, null);
+        }
+    });
+    installDetails(list, url);
 
-    const intro = doc.querySelectorAll('.container > h1, .container > .page-description, .container > .info-notice, .container > .accordion-controls');
+    const intro = doc.querySelectorAll('.container > .page-description, .container > .info-notice, .container > .accordion-controls');
     for (const el of intro) rebaseLinks(el);
     const abbr = doc.getElementById('abbrListContainer');
     const oldPanel = document.getElementById('abbrReturnPanel');
@@ -185,10 +229,10 @@ function shell(source) {
     const end = html.indexOf('<!-- Floating Alphabet Bar -->');
     const abbrStart = html.indexOf('<div id="abbrListContainer">');
     assert(begin > 0 && end > abbrStart && abbrStart > begin, 'Dictionary shell changed');
-    const before = rebase(html.slice(0, begin)
+    const before = withAccordionLinks(rebase(html.slice(0, begin)
         .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
         .replace(/<meta (?:property="og:(?:url|title|description)"|name="description")[^>]*>/g, '')
-        .replace(/<title>[^<]*<\/title>/, ''));
+        .replace(/<title>[^<]*<\/title>/, '')));
     const ordered = [...entries.values()];
     const letters = Array.from(new Set(ordered.map(entry => entry.letter)), letter =>
         '<a href="../dic.html#letter-' + letter + '">' +
@@ -199,7 +243,7 @@ function shell(source) {
     const abbr = html.slice(abbrStart, html.indexOf('<div id="abbrContent">', abbrStart));
     const abbreviations = [...html.slice(abbrStart, end).matchAll(/<div class="abbr-(?:row|title)"[^>]*data-abbr-id="([^"]+)"[^>]*>[\s\S]*?<\/div>/g)];
     const context = '<script>(' + normalizeText(openInDictionary.toString()) +
-        ')().catch(function () { /* Keep the static entry and its dictionary link. */ });</script>';
+        ')(' + normalizeText(installDetails.toString()) + ').catch(function () { /* Keep the static entry and its dictionary link. */ });</script>';
     const style = '<style>.entry-name{font:inherit;margin:0;padding:0;border:0;text-align:left;overflow-wrap:anywhere}' +
         '.entry-name::after{display:none}.entry-nav{font-size:.9rem;margin:1em 0}' +
         '.entry-nav a{color:#174a8b;text-decoration:underline}</style>';
@@ -272,57 +316,74 @@ function shell(source) {
     }
     return { legacyRedirect, entryPage, entryDetails };
 }
-// Publish the existing headings first. A partial response or a browser without
-// JavaScript can follow every link before the larger explanatory text arrives.
-function linkedDictionary({ html, entries, lang }) {
+function withAccordionLinks(html) {
+    const head = html.replace('</head>', '<style>.german a.term-page{color:inherit;text-decoration:none}</style></head>')
+        .replace("if (e.target.closest('a')) {", `const heading = e.target.closest('a.term-page');
+                    if (heading && listContainer.dataset.accordionReady && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0 && e.detail > 0) {
+                        e.preventDefault();
+                    } else if (e.target.closest('a')) {`);
+    assert(head.includes("const heading = e.target.closest('a.term-page')"), 'Missing accordion handler');
+    return head;
+}
+// All headwords, excerpts and crawlable links are available without JavaScript.
+function linkedDictionary({ html, entries, lang, prefix }, emit) {
     const rows = [...entries.values()];
     const start = html.indexOf(rows[0].row);
     const end = html.lastIndexOf(rows.at(-1).row) + rows.at(-1).row.length;
     assert(start > 0 && html.slice(start, end) === rows.map(e => e.row).join('\n'), 'Unexpected dictionary row layout');
-    const headings = [], details = [];
-    for (const { row, file } of rows) {
-        const parts = row.match(/^([\s\S]*?<dfn class="german">)([\s\S]+?)(<\/dfn>\s*<\/div>)\s*(<div class="dt-details">[\s\S]*?<\/div>)\s*<\/dt>\s*(<dd class="translation">[\s\S]*<\/dd>)\s*<\/div>$/);
-        assert(parts, 'Unexpected dictionary heading: ' + file);
-        const [, before, label, after, sources, translation] = parts;
-        headings.push(before + '<a class="term-page" href="terms/' + file + '">' + label + '</a>' + after + '</dt></div>');
-        details.push(sources + translation);
+    const headings = [];
+    const groupSize = 64;
+    for (let i = 0; i < rows.length; i += groupSize) {
+        const group = rows.slice(i, i + groupSize);
+        const details = {};
+        const labels = group.map(({ id, row, file, body }) => {
+            const parts = row.match(/^([\s\S]*?<dfn class="german">)([\s\S]+?)(<\/dfn>\s*<\/div>)\s*(<div class="dt-details">[\s\S]*?<\/div>)\s*<\/dt>\s*(<dd class="translation">[\s\S]*<\/dd>)\s*<\/div>$/);
+            assert(parts, 'Unexpected dictionary heading: ' + file);
+            const [, before, label, after, sources, translation] = parts;
+            details[id] = sources + translation;
+            const section = title => body.split(title)[1]?.split('【')[0].trim();
+            const meaning = section(lang === 'en' ? '【General meanings】' : '【一般的な意味】');
+            const example = section(lang === 'en' ? '【Examples in musical contexts】' : '【音楽用語としての訳例】')
+                ?.split(/\s+(?=\[[A-Z][^\]]{0,18}\])/)[0];
+            const excerpts = [meaning, example].filter(Boolean);
+            const excerpt = escape(excerpts.length ? excerpts.map(text => shorten(text, 160)).join(' · ') : shorten(body, 160));
+            const href = 'href="terms/' + file + '"';
+            return before + '<a class="term-page" ' + href + '>' + label + '</a>' + after + '</dt>' +
+                '<dd class="translation preview">' + excerpt + ' <a ' + href + '>' +
+                (lang === 'en' ? 'Full entry' : '解説全文') + '</a></dd></div>';
+        });
+        const json = JSON.stringify(details);
+        const name = 'details-' + sha256(json).slice(0, 16) + '.json';
+        emit(name, json);
+        for (const label of labels) headings.push(label.replace('<div class="row"', '<div class="row" data-details="' + name + '"'));
     }
-    // Keep the original structured data intact, after the visible headings.
+    // Point to the complete definitions instead of duplicating their text in JSON-LD.
     const metadata = [];
-    const head = html.slice(0, start)
-        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, tag => { metadata.push(tag); return ''; })
-        .replace('</head>', '<style>.german a.term-page{color:inherit;text-decoration:none}</style></head>')
-        .replace("if (e.target.closest('a')) {", `const heading = e.target.closest('a.term-page');
-                    if (heading && heading.closest('.row').querySelector('dd.translation') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0 && e.detail > 0) {
-                        e.preventDefault();
-                    } else if (e.target.closest('a')) {`);
-    assert(head.includes("const heading = e.target.closest('a.term-page')"), 'Missing accordion handler');
-    const first = analyticsGroup(head, 'dictionary_list_' + lang) + headings.join('\n');
-    assert(Buffer.byteLength(first) < 1900000, 'Dictionary heading links exceed crawl budget');
-    // Both lists come from the same loop. Move nodes once, before the original
-    // DOMContentLoaded handler restores URL fragments and binds the accordion.
-    const hydrate = `<script>
-(function () {
-    const list = document.getElementById('listContainer');
-    const rows = list.querySelectorAll('.row');
-    const parts = Array.from(document.getElementById('entry-details').content.children);
-    if (parts.length !== rows.length * 2) return;
-    for (const [i, row] of rows.entries()) {
-        row.querySelector('dt').appendChild(parts[2 * i]);
-        row.appendChild(parts[2 * i + 1]);
-    }
-})();
-</script>`;
-    return first + '\n' + metadata.join('\n') + '\n<template id="entry-details">' + details.join('\n') + '</template>\n' +
-        hydrate + html.slice(end);
+    const head = withAccordionLinks(html.slice(0, start)
+        .replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (tag, text) => {
+            const schema = JSON.parse(text);
+            if (schema['@type'] === 'DefinedTermSet') {
+                schema.hasDefinedTerm = rows.map(({ id, heading, file }) => ({
+                    '@type': 'DefinedTerm', termCode: id.slice(5), name: heading, url: siteUrl + prefix + 'terms/' + file
+                }));
+                tag = '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>';
+            }
+            metadata.push(tag);
+            return '';
+        }));
+    const hydrate = '<script>(' + normalizeText(installDetails.toString()) +
+        ')(document.getElementById("listContainer"), location.href);</script>';
+    const page = analyticsGroup(head, 'dictionary_list_' + lang) + headings.join('\n') + '\n' +
+        metadata.join('\n') + '\n' + hydrate + html.slice(end);
+    assert(Buffer.byteLength(page) < 1900000, 'Dictionary exceeds crawl budget');
+    return page;
 }
 function buildTerms(sources, output) {
     const hashes = {}, samples = {}, dictionaryHashes = {};
+    let detailCount = 0;
     for (const source of sources) {
         const renderer = shell(source);
         const dictionary = source.prefix + 'dic.html';
-        const linked = linkedDictionary(source);
-        dictionaryHashes[dictionary] = sha256(linked);
         const dir = source.prefix + 'terms/';
         if (output) {
             const parent = path.join(output, source.prefix);
@@ -330,7 +391,6 @@ function buildTerms(sources, output) {
             const target = path.join(output, dictionary);
             assert(fs.lstatSync(target).isFile() && normalizeText(fs.readFileSync(target, 'utf8')) === source.html,
                 'Dictionary input differs from the verified source');
-            fs.writeFileSync(target, linked);
             fs.mkdirSync(path.join(output, dir)); // new, empty, never merge stale output
         }
         const emit = (name, html) => {
@@ -344,9 +404,15 @@ function buildTerms(sources, output) {
                 assert.equal(sha256(fs.readFileSync(target)), hashes[file], 'Term artifact mismatch: ' + file);
             }
         };
+        const linked = linkedDictionary(source, (name, json) => {
+            emit(name, json);
+            detailCount++;
+        });
+        dictionaryHashes[dictionary] = sha256(linked);
+        if (output) fs.writeFileSync(path.join(output, dictionary), linked);
         emit('index.html', renderer.legacyRedirect());
         for (const entry of source.entries.values()) emit(entry.file, renderer.entryPage(entry));
     }
-    return { count: Object.keys(hashes).length, digest: sha256(JSON.stringify(hashes)), samples, dictionaryHashes };
+    return { count: Object.keys(hashes).length - detailCount, detailCount, digest: sha256(JSON.stringify(hashes)), samples, dictionaryHashes };
 }
 module.exports = { filename, parseEntries, dictionaries, termSitemap, shell, linkedDictionary, buildTerms };

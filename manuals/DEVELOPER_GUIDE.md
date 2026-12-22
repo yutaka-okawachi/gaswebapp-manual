@@ -652,11 +652,13 @@ RW・RSの「場面から検索」で選択肢が全一幕だけの場合は、�
 
 1. 日英の公開用辞書を生成した後，`scripts/site-seo.js` が各ページの言語を設定します．用語集の冒頭に旧索引へのリンクが残っていれば，文面を保ってリンクを外します．
 2. `scripts/term-pages.js` は日英の辞書HTMLと公開語形対応を読み，見出しの件数・ID・順序を照合します．各見出しから個別ページへ直接リンクし，長いIDには短縮した文字列とハッシュを使います．譜例画像と代替テキストは本文に残し，タイトル・説明・構造化データでは画像位置を「[…]」で示します．`scripts/sync/artifacts.js` が既存の `sitemap.xml` 内の用語別URLを入れ替え，生成した全ページの件数・内容を照合するためのハッシュと代表例を `release.json` に記録します．追加・変更がない項目の更新日を動かさないよう，用語別URLの lastmod は省きます．
-3. GitHub Actions の「Package verified Pages」（VERIFIED_PAGES が有効）で，`scripts/verify-pages-artifact.js` が Jekyll の出力を照合後，公開物の `_site` 内にのみ日英の `mahler-search-app/terms/` を作ります．公開用の `dic.html` では既存の見出しにリンクを付け，すべての見出しを本文より先に配置します．読み込み時に同じHTML内の解説を各見出しに戻して，従来の開閉とフラグメント移動を維持します．JavaScriptが無効な場合は見出しから個別ページを開けます．同期時に生成元のハッシュを `hashes`，公開用の用語集のハッシュを `terms.dictionaryHashes` に記録し，組み立て前後と配信後にそれぞれ照合します．全ファイルを読み戻して同期時の記録と一致した場合に配信します．公開後の同期チェックは従来の対象に加え，両言語の旧索引から用語集への転送用HTMLと schleppen（収録時）を照合します．
+3. GitHub Actions の「Package verified Pages」（VERIFIED_PAGES が有効）で，`scripts/verify-pages-artifact.js` が Jekyll の出力を照合後，公開物の `_site` 内にのみ日英の `mahler-search-app/terms/` を作ります．公開用の `dic.html` では既存の見出しにリンクを付け，全項目の見出し・短い語釈・個別ページへのリンクをHTMLに残します．項目を開くと，同じ言語の `terms/details-<ハッシュ>.json` から実例リンクと解説を補います．1ファイルは最大64項目で，同じファイルの取得は共有します．取得に失敗したときは個別ページで全文を読めます．再度開くと取得を再試行します．JavaScriptが無効な場合は見出しから個別ページを開けます．同期時に生成元のハッシュを `hashes`，公開用の用語集のハッシュを `terms.dictionaryHashes` に記録し，組み立て前後と配信後にそれぞれ照合します．分割した解説は `terms.detailCount` で数え，HTMLとともに `terms.digest` の照合に含めます．全ファイルを読み戻して同期時の記録と一致した場合に配信します．公開後の同期チェックは従来の対象に加え，両言語の旧索引から用語集への転送用HTMLと schleppen（収録時）を照合します．
 4. 検証は `node scripts/test-term-pages.js` と `./sync-data.ps1 -Mode Check` で行います．公開後は [個別ページ](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/schleppen.html) を開き，schleifen と schlicht の間で schleppen だけが開くこと，日英切替後も同じ項目が開くことを確認します．検索エンジンへの掲載時期や表示先は各社が決めます．
 
 
-用語別URLのHTMLには対象の解説を収録し，同じ言語の `../dic.html` を読み込んで一覧を組み立てます．URLと正規URLを保ったまま目的の項目まで移動します．ほかの解説は各項目が開いた時に組み込みます．一覧の取得失敗やJavaScript無効時にも対象語の解説と `dic.html#term-…` へのリンクが残ります．
+用語別URLのHTMLには対象語の見出し（h1）・解説全文・関連語の個別URLを収録し，同じ言語の `../dic.html` を読み込んだ後も対象行をそのまま使います．URLと正規URLを保ったまま目的の項目まで移動します．ほかの解説は各項目が開いた時に組み込みます．一覧の取得失敗やJavaScript無効時にも対象語の解説と `dic.html#term-…` へのリンクが残ります．
+
+日英のトップページから [bestimmt](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/bestimmt.html) と [英語版](https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/bestimmt.html) にそれぞれ直接移動できることを確認します．公開後は Search Console の「URL 検査」で両方の最終クロール日時と登録状況を別々に記録します．公開URLテストの成功と登録済みの判定を区別し，自然に発見されるかを調べる間は登録をリクエストしません．
 
 #### 用語別URLのGA4確認
 

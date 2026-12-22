@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "releaseId": "3227821e1abd5790b9192fc9f4800f67996e2a48c360eaf7d44a243d3325f450",
+  "releaseId": "50aea1312f871af63cf40aaf4ce738a0f1f9b772387b5d29e737d894bc4a518c",
   "hashes": {
-    "en/index.html": "1ea536e8e3347b74c2c480706b6bd0c969a2c2f25675cc925ad8ac07690972c9",
+    "en/index.html": "1c7b41f5abfd07b8521ecfb709f563d520f34e4024999fa81e7d6bcf3e48933b",
     "en/license.html": "8357dbc974063cac5e2be8cbc652e2d1c9b37f6ad7abd20b54369d1eb7b43c7e",
     "en/mahler-search-app/css/common.css": "96724ab1e7a416fa2c37fee33abacc618c2a5326384dd5f7d11b1e08fda95908",
     "en/mahler-search-app/css/common_terms.css": "30f34aafa29c8c7f63e805717d26e03e438c61e9d71598094ec6032ad0eee666",
@@ -85,13 +85,13 @@
     "en/mahler-search-app/rw_terms_search.html": "6e5ce21fd58affc4103abbddbab1dd0e24af6845fcc18b2be5ee98dcabc8f42d",
     "en/mahler-search-app/terms_search.html": "3e348dc1b5bf6c63db7db3a65ece95a8bca77659613506ff6d8119f98e93a809",
     "en/privacy.html": "ddf6d43a9021c1424b908c906c570fdc09365077410cf7327f9406a1dfa10788",
-    "index.html": "9bb6275f006f996e5c048ccce485b3074e6f2fa23085ce16f49e63db70aa5ed0",
+    "index.html": "76748ca9110f4111fd9c8c072058328e00d24a67efd535f08511b3006e6a949a",
     "license.html": "8d0d33cec349c5c8a64d9b535cc1baa28f5b5a2a33b92cf1552d5950ec8508d4",
     "mahler-search-app/css/common.css": "96724ab1e7a416fa2c37fee33abacc618c2a5326384dd5f7d11b1e08fda95908",
     "mahler-search-app/css/common_terms.css": "30f34aafa29c8c7f63e805717d26e03e438c61e9d71598094ec6032ad0eee666",
     "mahler-search-app/css/style.css": "b91d1b5764cc3031156a75e7456faeb351eb92f4a28f01981f9a9aaa242392c8",
     "mahler-search-app/data/abbr_list.json": "084237801872d97357d7d03da592c32282950c3da06fefd06b0ae06019974d17",
-    "mahler-search-app/data/dic_notes.json": "8561df67094a5ff81e41654786b88112503e486e68554742462cd2b87f9a2c72",
+    "mahler-search-app/data/dic_notes.json": "d3659716b970c36cab121a6afeceeca7516e2456a01926bdf55f1e44c0679aaf",
     "mahler-search-app/data/dic_terms_index.json": "6a1fc1683a839575fbb7556800b068c90b62424138eaea73e5573411b249a445",
     "mahler-search-app/data/dictionary-examples/gm-00.json": "89d04d5c219f0fdf162b1e13ef9e0666d161570a2bf6d3cb42008a4026d48aad",
     "mahler-search-app/data/dictionary-examples/gm-01.json": "610275159e9763d650438b1dcace99833dcfecc47850c48bfc080208f411e080",
@@ -147,7 +147,7 @@
     "mahler-search-app/data/rs_scenes.json": "a980504cc562139eefd611ba0ec3def24861fb1eac6c31c9dcc56c5a9b5138ff",
     "mahler-search-app/data/rw_scenes.json": "cc72ce69726c9fe69c9b25d082956e93c61cf976a72e2d8f71ddcc4d42493ae4",
     "mahler-search-app/data/whom_list.json": "f25781857d0975ca55d0301473e66ba1fd58f3ef5c23301d8fb95aefe94e4f6f",
-    "mahler-search-app/dic.html": "2195daa595254aa4d50507c9954726c9d6cbc51786ae242c3d9e44815be92f25",
+    "mahler-search-app/dic.html": "f2988b6f0547514d850a66ab161837addf16683d18b892ae2b528b39607967d8",
     "mahler-search-app/home.html": "0f5bdff34c68ffe6ab6d7aa0fe2d580f4af1f2e5c124a57dfa9f25dcc55c033a",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-10-0.png": "3fb8ce0618c0011df245ea89f4f16dda033dee8b5c50ca3041a551acad31f305",
     "mahler-search-app/images/score-pages/rs-alpensinfonie-dover1993/detail-101-0.png": "c6a11e3af738dce9767ee6dd438705683910de0c3550e7dc5aa200b28999ef9f",
@@ -249,20 +249,21 @@
     "mahler-search-app/terms_search.html": "a06c40fb758cc25436c549379ce80705e85b2253d10b035518766427180bb928",
     "privacy.html": "5551fd00320eb731d275835128b0b07e9a818dc70327febccacb83da8835645a",
     "robots.txt": "f8e564433b1070c88c346790607f4e5be1e23bb9e605359e0347f3c87855183f",
-    "sitemap.xml": "5d5dcda8246be37955513da41291d9482f34e08a53f8584bcf4d36af5a428119"
+    "sitemap.xml": "168fe4f73fc4f0186c625d732317240207c27c3dc72e4038d800c3ba24ff30f0"
   },
   "terms": {
     "count": 2520,
-    "digest": "45d36c44d4ffb136c4e9e9837fee983f398bcd63ce29c9cc8fd916dcad617975",
+    "detailCount": 40,
+    "digest": "fb5288d269f84043a5a335802c337a82427664ed03f16fb2a0a9c09b0ec2b28a",
     "samples": {
       "mahler-search-app/terms/index.html": "fee1160f4f9036463083fbbe3a395016261225c6456a76431ddd38f5313c8741",
-      "mahler-search-app/terms/schleppen.html": "499a1224ec20e08ba609cb70c5147d008dd9931f95adfb0a0ffcd5ef19adc496",
+      "mahler-search-app/terms/schleppen.html": "56e5eb22ca123f1dbbe8f35175df51fb83419fd565ffe613c0e17d89e3e0f1d5",
       "en/mahler-search-app/terms/index.html": "f8f22832beeb21abeb868a5bb6d64ebd34a43e186140d9a602c1383293421453",
-      "en/mahler-search-app/terms/schleppen.html": "181583f592529ba0b78ad1f4e88f3a98d6ab2f91c1b57217fd80e285fdfd7a92"
+      "en/mahler-search-app/terms/schleppen.html": "b74475d9ca812f7f663ba01425fb13f23b98701a98c5512d329427358b8c795e"
     },
     "dictionaryHashes": {
-      "mahler-search-app/dic.html": "dea382edd1f3ba9ea0ef483d5e2ad6da8c59fe8e0be073cc2a1c5b49811b1689",
-      "en/mahler-search-app/dic.html": "f6c603ee70796bf986f229f31b4b102f0364138f2d182d5e6528051b085aeeaf"
+      "mahler-search-app/dic.html": "12389aec5649c9a58bba36a350568f832d837c51105166465a0cb0ca75de19be",
+      "en/mahler-search-app/dic.html": "851028cca41fdd55c9083ee3ef012a48b57ce1ea4a223989bd1f0ef2a78e05d0"
     }
   }
 }

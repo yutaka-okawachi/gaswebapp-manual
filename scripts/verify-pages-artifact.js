@@ -65,7 +65,7 @@ function packagePages(directory) {
         fs.renameSync(original, target);
         throw error;
     }
-    return count + built.count;
+    return count + built.count + built.detailCount;
 }
 if (require.main === module) {
     if (process.argv.length !== 3 || process.argv[2] !== '_site') throw new Error('Usage: node scripts/verify-pages-artifact.js _site');
