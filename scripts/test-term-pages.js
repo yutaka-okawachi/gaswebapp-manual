@@ -125,9 +125,9 @@ for (const source of sources) {
             assert(dest === '#' + entry.id || links.has(dest), 'Missing term ' + dest);
     }
     const sample = entries.get('term-schleppen');
-    const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    if (home.includes('href="mahler-search-app/terms/bestimmt.html"')) {
-        const page = view.entryPage(entries.get('term-bestimmt'));
+    const bestimmt = entries.get('term-bestimmt');
+    if (bestimmt) {
+        const page = view.entryPage(bestimmt);
         assert(page.includes('<h1 class="entry-name"><dfn lang="de" class="german">bestimmt</dfn></h1>'));
         assert(page.includes('Das klagende Lied') && page.includes('1880'));
         const excerpt = excerpts.find(match => match[2] === 'bestimmt.html')[1];

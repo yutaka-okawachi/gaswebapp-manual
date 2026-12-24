@@ -658,7 +658,7 @@ RW・RSの「場面から検索」で選択肢が全一幕だけの場合は、�
 
 用語別URLのHTMLには対象語の見出し（h1）・解説全文・関連語の個別URLを収録し，同じ言語の `../dic.html` を読み込んだ後も対象行をそのまま使います．URLと正規URLを保ったまま目的の項目まで移動します．ほかの解説は各項目が開いた時に組み込みます．一覧の取得失敗やJavaScript無効時にも対象語の解説と `dic.html#term-…` へのリンクが残ります．
 
-日英のトップページから [bestimmt](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/bestimmt.html) と [英語版](https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/bestimmt.html) にそれぞれ直接移動できることを確認します．公開後は Search Console の「URL 検査」で両方の最終クロール日時と登録状況を別々に記録します．公開URLテストの成功と登録済みの判定を区別し，自然に発見されるかを調べる間は登録をリクエストしません．
+日英の用語集で [bestimmt](https://yutaka-okawachi.github.io/gaswebapp-manual/mahler-search-app/terms/bestimmt.html) と [英語版](https://yutaka-okawachi.github.io/gaswebapp-manual/en/mahler-search-app/terms/bestimmt.html) の見出しに，それぞれ個別ページへのリンクがあることを確認します．公開後は Search Console の「URL 検査」で両方の最終クロール日時と登録状況を別々に記録します．公開URLテストの成功と登録済みの判定を区別し，自然に発見されるかを調べる間は登録をリクエストしません．
 
 #### 用語別URLのGA4確認
 
