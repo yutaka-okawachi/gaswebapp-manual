@@ -38,7 +38,8 @@ assert(tomorrow.includes('<loc>' + seo.siteUrl + 'mahler-search-app/mahler.html<
 const closed = seo.updateSitemap(seed, [], '2026-10-20', false);
 assert.equal(closed, seed); assert(!closed.includes('/en/'));
 assert.equal((seo.updateSitemap(result, [], '2026-10-20', false).match(/<loc>/g) || []).length, 14);
-const actual = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+// Git can check out the same XML with CRLF on Windows. Compare the normalized content, as writeIfChanged does.
+const actual = require('./sync/core').normalizeText(fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8'));
 const terms = require('./term-pages');
 const sources = terms.dictionaries();
 const refreshed = seo.updateSitemap(actual, [], '2026-10-20', true);
