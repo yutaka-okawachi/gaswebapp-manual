@@ -56,6 +56,10 @@ function packagePages(directory) {
     const built = generator.buildTerms(sources, stage);
     assert.deepEqual(built, manifest.terms, 'Derived pages differ from sync-data');
     assert.equal(verifyArtifact(stage, undefined, true), count);
+    // GSC filename trial: keep both URLs byte-identical on every Pages deployment.
+    const alias = 'sitemap-musik.xml';
+    fs.copyFileSync(path.join(stage, 'sitemap.xml'), path.join(stage, alias), fs.constants.COPYFILE_EXCL);
+    assert.deepEqual(read(stage, alias), read(stage, 'sitemap.xml'), 'Sitemap alias differs from sitemap.xml');
     // Only _site is uploaded. Keep the original alongside it until runner cleanup.
     const original = stage + '-original';
     fs.renameSync(target, original);
@@ -65,7 +69,7 @@ function packagePages(directory) {
         fs.renameSync(original, target);
         throw error;
     }
-    return count + built.count + built.detailCount;
+    return count + built.count + built.detailCount + 1;
 }
 if (require.main === module) {
     if (process.argv.length !== 3 || process.argv[2] !== '_site') throw new Error('Usage: node scripts/verify-pages-artifact.js _site');
