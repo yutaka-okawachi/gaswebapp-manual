@@ -8,7 +8,9 @@
     "exampleVariants": [
       "abnehmend",
       "abgenommen",
-      "abnimmt"
+      "abnimmt",
+      "abnehmendes",
+      "abnehmender"
     ],
     "exampleVariantDetails": [
       {
@@ -22,6 +24,14 @@
       {
         "form": "abnimmt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "abnehmendes",
+        "type": "現在分詞"
+      },
+      {
+        "form": "abnehmender",
+        "type": "現在分詞"
       }
     ]
   },
@@ -344,7 +354,23 @@
       }
     ]
   },
-  "anmerkung": "term-anmerkung",
+  "anmerkung": {
+    "id": "term-anmerkung",
+    "exampleVariants": [
+      "Anm",
+      "Anmerk"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Anm",
+        "type": "省略形"
+      },
+      {
+        "form": "Anmerk",
+        "type": "省略形"
+      }
+    ]
+  },
   "anmerkung-fuer-den-dirigenten-von-hier-bis-poco-a-poco-calando-ganze-takte-schlagen": "term-anmerkung-fuer-den-dirigenten-von-hier-bis-poco-a-poco-calando-ganze-takte-schlagen",
   "anmutig": {
     "id": "term-anmutig",
@@ -353,7 +379,8 @@
       "anmutiger",
       "anmutigem",
       "anmutige",
-      "anmuthig"
+      "anmuthig",
+      "anmuthiges"
     ],
     "exampleVariantDetails": [
       {
@@ -375,6 +402,10 @@
       {
         "form": "anmuthig",
         "type": "旧綴り"
+      },
+      {
+        "form": "anmuthiges",
+        "type": "形容詞・副詞の変化"
       }
     ]
   },
@@ -521,12 +552,17 @@
   "atemlos": {
     "id": "term-atemlos",
     "exampleVariants": [
-      "atemloser"
+      "atemloser",
+      "athemlos"
     ],
     "exampleVariantDetails": [
       {
         "form": "atemloser",
         "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "athemlos",
+        "type": "旧綴り"
       }
     ]
   },
@@ -709,7 +745,8 @@
     "id": "term-auge",
     "exampleVariants": [
       "Augen",
-      "Auges"
+      "Auges",
+      "Aug"
     ],
     "exampleVariantDetails": [
       {
@@ -719,6 +756,10 @@
       {
         "form": "Auges",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Aug",
+        "type": "省略形"
       }
     ]
   },
@@ -875,7 +916,18 @@
     ]
   },
   "ausklang": "term-ausklang",
-  "ausklingen": "term-ausklingen",
+  "ausklingen": {
+    "id": "term-ausklingen",
+    "exampleVariants": [
+      "ausklingend"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "ausklingend",
+        "type": "現在分詞"
+      }
+    ]
+  },
   "auslaufen": "term-auslaufen",
   "ausschlagen": "term-ausschlagen",
   "aussen": "term-aussen",
@@ -983,7 +1035,8 @@
     "id": "term-bedecken",
     "exampleVariants": [
       "bedeckt",
-      "bedeckte"
+      "bedeckte",
+      "bedecktes"
     ],
     "exampleVariantDetails": [
       {
@@ -993,6 +1046,10 @@
       {
         "form": "bedeckte",
         "type": "分詞"
+      },
+      {
+        "form": "bedecktes",
+        "type": "過去分詞の語尾変化"
       }
     ]
   },
@@ -1021,22 +1078,12 @@
   "bedeutend": {
     "id": "term-bedeutend",
     "exampleVariants": [
-      "bedeutend",
-      "bedeutet",
-      "bedeuten"
+      "bedeutend"
     ],
     "exampleVariantDetails": [
       {
         "form": "bedeutend",
         "type": "現在分詞"
-      },
-      {
-        "form": "bedeutet",
-        "type": "過去分詞・動詞の活用"
-      },
-      {
-        "form": "bedeuten",
-        "type": "動詞の活用"
       }
     ]
   },
@@ -1094,7 +1141,8 @@
     "exampleVariants": [
       "befehlend",
       "Befehle",
-      "befehlen"
+      "befehlen",
+      "Befehl"
     ],
     "exampleVariantDetails": [
       {
@@ -1108,6 +1156,10 @@
       {
         "form": "befehlen",
         "type": "動詞の活用"
+      },
+      {
+        "form": "Befehl",
+        "type": "関連名詞"
       }
     ]
   },
@@ -1607,7 +1659,7 @@
       },
       {
         "form": "bispigliando",
-        "type": "該当なし"
+        "type": "別綴り"
       }
     ]
   },
@@ -1619,7 +1671,7 @@
     "exampleVariantDetails": [
       {
         "form": "bisbigliando",
-        "type": "該当なし"
+        "type": "別綴り"
       }
     ]
   },
@@ -1652,7 +1704,18 @@
       }
     ]
   },
-  "blatt": "term-blatt",
+  "blatt": {
+    "id": "term-blatt",
+    "exampleVariants": [
+      "Blätter"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Blätter",
+        "type": "名詞の格・数"
+      }
+    ]
+  },
   "blechblaeser": "term-blechblaeser",
   "bleibt": {
     "id": "term-bleibt",
@@ -1660,7 +1723,8 @@
       "bleibt",
       "Bleib",
       "bleiben",
-      "blieb"
+      "blieb",
+      "bleibend"
     ],
     "exampleVariantDetails": [
       {
@@ -1678,6 +1742,10 @@
       {
         "form": "blieb",
         "type": "動詞の活用"
+      },
+      {
+        "form": "bleibend",
+        "type": "現在分詞"
       }
     ]
   },
@@ -1743,7 +1811,7 @@
       },
       {
         "form": "blos",
-        "type": "該当なし"
+        "type": "別綴り"
       },
       {
         "form": "bloss",
@@ -1787,12 +1855,17 @@
   "bogen": {
     "id": "term-bogen",
     "exampleVariants": [
-      "Bögen"
+      "Bögen",
+      "Bog"
     ],
     "exampleVariantDetails": [
       {
         "form": "Bögen",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Bog",
+        "type": "省略形"
       }
     ]
   },
@@ -1809,7 +1882,7 @@
     "exampleVariantDetails": [
       {
         "form": "breiter",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
       },
       {
         "form": "breites",
@@ -1831,7 +1904,18 @@
   "brutal": "term-brutal",
   "buehne": "term-buehne",
   "burg": "term-burg",
-  "caesur": "term-caesur",
+  "caesur": {
+    "id": "term-caesur",
+    "exampleVariants": [
+      "Cäsuren"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Cäsuren",
+        "type": "名詞の格・数"
+      }
+    ]
+  },
   "charakter": {
     "id": "term-charakter",
     "exampleVariants": [
@@ -1943,7 +2027,8 @@
       "darstellt",
       "darzustellen",
       "darstellende",
-      "dargestellt"
+      "dargestellt",
+      "Darstellenden"
     ],
     "exampleVariantDetails": [
       {
@@ -1961,6 +2046,10 @@
       {
         "form": "dargestellt",
         "type": "過去分詞"
+      },
+      {
+        "form": "Darstellenden",
+        "type": "名詞化形"
       }
     ]
   },
@@ -2007,7 +2096,10 @@
     "id": "term-decken",
     "exampleVariants": [
       "deckend",
-      "deckt"
+      "deckt",
+      "gedeckt",
+      "gedeckten",
+      "gedeckter"
     ],
     "exampleVariantDetails": [
       {
@@ -2017,6 +2109,18 @@
       {
         "form": "deckt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "gedeckt",
+        "type": "過去分詞"
+      },
+      {
+        "form": "gedeckten",
+        "type": "過去分詞の語尾変化"
+      },
+      {
+        "form": "gedeckter",
+        "type": "過去分詞の語尾変化"
       }
     ]
   },
@@ -2037,7 +2141,8 @@
     "id": "term-demuetig",
     "exampleVariants": [
       "demütiger",
-      "demüthig"
+      "demüthig",
+      "demüthigen"
     ],
     "exampleVariantDetails": [
       {
@@ -2047,6 +2152,10 @@
       {
         "form": "demüthig",
         "type": "旧綴り"
+      },
+      {
+        "form": "demüthigen",
+        "type": "形容詞・副詞の変化"
       }
     ]
   },
@@ -2137,7 +2246,8 @@
       "dichtere",
       "dichterer",
       "dichtesten",
-      "dichtester"
+      "dichtester",
+      "dichten"
     ],
     "exampleVariantDetails": [
       {
@@ -2162,6 +2272,10 @@
       },
       {
         "form": "dichtester",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "dichten",
         "type": "形容詞・副詞の変化"
       }
     ]
@@ -2206,8 +2320,7 @@
     "id": "term-diener",
     "exampleVariants": [
       "Dienern",
-      "Dienerin",
-      "dienende"
+      "Dienerin"
     ],
     "exampleVariantDetails": [
       {
@@ -2217,10 +2330,6 @@
       {
         "form": "Dienerin",
         "type": "女性形"
-      },
-      {
-        "form": "dienende",
-        "type": "語形変化（要分類）"
       }
     ]
   },
@@ -2278,16 +2387,32 @@
   "dirigent": {
     "id": "term-dirigent",
     "exampleVariants": [
-      "Dirigenten"
+      "Dirigenten",
+      "Dirig"
     ],
     "exampleVariantDetails": [
       {
         "form": "Dirigenten",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Dirig",
+        "type": "省略形"
       }
     ]
   },
-  "diskret": "term-diskret",
+  "diskret": {
+    "id": "term-diskret",
+    "exampleVariants": [
+      "discret"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "discret",
+        "type": "旧綴り"
+      }
+    ]
+  },
   "dito": "term-dito",
   "doch": "term-doch",
   "don-quixote-der-ritter-von-der-traurigen-gestalt": {
@@ -2299,7 +2424,8 @@
     "id": "term-doppelt",
     "exampleVariants": [
       "doppelten",
-      "Doppelte"
+      "Doppelte",
+      "dopp"
     ],
     "exampleVariantDetails": [
       {
@@ -2309,6 +2435,10 @@
       {
         "form": "Doppelte",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "dopp",
+        "type": "省略形"
       }
     ]
   },
@@ -2376,7 +2506,8 @@
       "drohende",
       "drohenden",
       "drohen",
-      "droht"
+      "droht",
+      "drohendsten"
     ],
     "exampleVariantDetails": [
       {
@@ -2398,6 +2529,10 @@
       {
         "form": "droht",
         "type": "動詞の活用"
+      },
+      {
+        "form": "drohendsten",
+        "type": "形容詞・副詞の変化"
       }
     ]
   },
@@ -2502,7 +2637,7 @@
     "exampleVariantDetails": [
       {
         "form": "durchwegs",
-        "type": "該当なし"
+        "type": "別綴り"
       }
     ]
   },
@@ -2629,7 +2764,8 @@
     "id": "term-eilen",
     "exampleVariants": [
       "eilend",
-      "eilt"
+      "eilt",
+      "geeilt"
     ],
     "exampleVariantDetails": [
       {
@@ -2639,6 +2775,10 @@
       {
         "form": "eilt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "geeilt",
+        "type": "過去分詞"
       }
     ]
   },
@@ -3395,12 +3535,13 @@
     "exampleVariants": [
       "erste",
       "ersten",
-      "Erster"
+      "Erster",
+      "Erstes"
     ],
     "exampleVariantDetails": [
       {
         "form": "erste",
-        "type": "該当なし"
+        "type": "形容詞・副詞の変化"
       },
       {
         "form": "ersten",
@@ -3408,6 +3549,10 @@
       },
       {
         "form": "Erster",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "Erstes",
         "type": "形容詞・副詞の変化"
       }
     ]
@@ -3732,7 +3877,33 @@
       }
     ]
   },
-  "flageolett": "term-flageolett",
+  "flageolett": {
+    "id": "term-flageolett",
+    "exampleVariants": [
+      "Flageolet",
+      "Flag",
+      "Flageol",
+      "Flageolets"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Flageolet",
+        "type": "別綴り"
+      },
+      {
+        "form": "Flag",
+        "type": "省略形"
+      },
+      {
+        "form": "Flageol",
+        "type": "省略形"
+      },
+      {
+        "form": "Flageolets",
+        "type": "名詞の格・数"
+      }
+    ]
+  },
   "flaeschchen": "term-flaeschchen",
   "flebile": "term-flebile",
   "fliessend": {
@@ -3776,7 +3947,7 @@
     "exampleVariantDetails": [
       {
         "form": "flotter",
-        "type": "語形変化（要分類）"
+        "type": "比較級"
       },
       {
         "form": "Flottes",
@@ -3836,7 +4007,11 @@
       "folgt",
       "folgte",
       "folgen",
-      "folgend"
+      "folgend",
+      "gefolgt",
+      "folgenden",
+      "folgende",
+      "folgendem"
     ],
     "exampleVariantDetails": [
       {
@@ -3853,6 +4028,22 @@
       },
       {
         "form": "folgend",
+        "type": "現在分詞"
+      },
+      {
+        "form": "gefolgt",
+        "type": "過去分詞"
+      },
+      {
+        "form": "folgenden",
+        "type": "現在分詞・名詞化形"
+      },
+      {
+        "form": "folgende",
+        "type": "現在分詞・名詞化形"
+      },
+      {
+        "form": "folgendem",
         "type": "現在分詞"
       }
     ]
@@ -4177,7 +4368,7 @@
       },
       {
         "form": "Ganzes",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
       },
       {
         "form": "ganzen",
@@ -4503,7 +4694,8 @@
     "id": "term-geleiten",
     "exampleVariants": [
       "geleitend",
-      "geleitenden"
+      "geleitenden",
+      "geleitet"
     ],
     "exampleVariantDetails": [
       {
@@ -4513,6 +4705,10 @@
       {
         "form": "geleitenden",
         "type": "分詞"
+      },
+      {
+        "form": "geleitet",
+        "type": "過去分詞・動詞の活用"
       }
     ]
   },
@@ -4799,18 +4995,7 @@
   },
   "gesangsperiode": "term-gesangsperiode",
   "gesangvoll": "term-gesangvoll",
-  "gesaettigten": {
-    "id": "term-gesaettigten",
-    "exampleVariants": [
-      "sättigend"
-    ],
-    "exampleVariantDetails": [
-      {
-        "form": "sättigend",
-        "type": "現在分詞"
-      }
-    ]
-  },
+  "gesaettigten": "term-gesaettigten",
   "geschehen": {
     "id": "term-geschehen",
     "exampleVariants": [
@@ -4954,7 +5139,18 @@
       }
     ]
   },
-  "gestopft": "term-gestopft",
+  "gestopft": {
+    "id": "term-gestopft",
+    "exampleVariants": [
+      "gestopfte"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "gestopfte",
+        "type": "形容詞・副詞の変化"
+      }
+    ]
+  },
   "gestossen": {
     "id": "term-gestossen",
     "exampleVariants": [
@@ -5378,7 +5574,8 @@
     "exampleVariants": [
       "glühend",
       "glühende",
-      "glüht"
+      "glüht",
+      "glühenden"
     ],
     "exampleVariantDetails": [
       {
@@ -5392,6 +5589,10 @@
       {
         "form": "glüht",
         "type": "動詞の活用"
+      },
+      {
+        "form": "glühenden",
+        "type": "現在分詞"
       }
     ]
   },
@@ -5443,7 +5644,18 @@
       }
     ]
   },
-  "griffbrett": "term-griffbrett",
+  "griffbrett": {
+    "id": "term-griffbrett",
+    "exampleVariants": [
+      "Griffbr"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Griffbr",
+        "type": "省略形"
+      }
+    ]
+  },
   "grimmig": {
     "id": "term-grimmig",
     "exampleVariants": [
@@ -5500,11 +5712,11 @@
       },
       {
         "form": "grossen",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
       },
       {
         "form": "grosser",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
       },
       {
         "form": "grossem",
@@ -5754,7 +5966,8 @@
       "Haupte",
       "Hauptes",
       "Häupter",
-      "Häuptern"
+      "Häuptern",
+      "Häupten"
     ],
     "exampleVariantDetails": [
       {
@@ -5772,6 +5985,10 @@
       {
         "form": "Häuptern",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Häupten",
+        "type": "関連表現"
       }
     ]
   },
@@ -6005,7 +6222,7 @@
       },
       {
         "form": "heller",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
       }
     ]
   },
@@ -6059,7 +6276,8 @@
       "hervortretend",
       "hervortreten",
       "hervortret",
-      "hervorgetreten"
+      "hervorgetreten",
+      "hervortr"
     ],
     "exampleVariantDetails": [
       {
@@ -6077,6 +6295,10 @@
       {
         "form": "hervorgetreten",
         "type": "分詞"
+      },
+      {
+        "form": "hervortr",
+        "type": "省略形"
       }
     ]
   },
@@ -6146,7 +6368,7 @@
       },
       {
         "form": "Heulen",
-        "type": "該当なし"
+        "type": "不定詞・活用形・名詞化形"
       },
       {
         "form": "heult",
@@ -6177,7 +6399,18 @@
   },
   "hinab": "term-hinab",
   "hinauf": "term-hinauf",
-  "hinaufziehen": "term-hinaufziehen",
+  "hinaufziehen": {
+    "id": "term-hinaufziehen",
+    "exampleVariants": [
+      "hinaufziehn"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "hinaufziehn",
+        "type": "省略形"
+      }
+    ]
+  },
   "hinein": "term-hinein",
   "hingerissen": {
     "id": "term-hingerissen",
@@ -6231,7 +6464,8 @@
       "höher",
       "höhere",
       "höheren",
-      "hohes"
+      "hohes",
+      "höchst"
     ],
     "exampleVariantDetails": [
       {
@@ -6281,6 +6515,10 @@
       {
         "form": "hohes",
         "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "höchst",
+        "type": "最上級由来形"
       }
     ]
   },
@@ -6710,7 +6948,8 @@
     "id": "term-klingen",
     "exampleVariants": [
       "klingend",
-      "klingt"
+      "klingt",
+      "klingenden"
     ],
     "exampleVariantDetails": [
       {
@@ -6720,6 +6959,10 @@
       {
         "form": "klingt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "klingenden",
+        "type": "現在分詞"
       }
     ]
   },
@@ -6789,7 +7032,8 @@
     "exampleVariants": [
       "Knix",
       "knixt",
-      "Knicks"
+      "Knicks",
+      "Knixen"
     ],
     "exampleVariantDetails": [
       {
@@ -6798,11 +7042,15 @@
       },
       {
         "form": "knixt",
-        "type": "動詞の活用"
+        "type": "関連動詞の活用"
       },
       {
         "form": "Knicks",
         "type": "別綴り"
+      },
+      {
+        "form": "Knixen",
+        "type": "名詞の格・数"
       }
     ]
   },
@@ -7192,7 +7440,7 @@
     "exampleVariantDetails": [
       {
         "form": "Leiblakei",
-        "type": "該当なし"
+        "type": "別綴り"
       }
     ]
   },
@@ -7286,7 +7534,8 @@
       "leiser",
       "leisem",
       "leisen",
-      "leises"
+      "leises",
+      "leisest"
     ],
     "exampleVariantDetails": [
       {
@@ -7304,6 +7553,10 @@
       {
         "form": "leises",
         "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "leisest",
+        "type": "最上級由来形"
       }
     ]
   },
@@ -7365,7 +7618,7 @@
     "exampleVariantDetails": [
       {
         "form": "Livrée",
-        "type": "該当なし"
+        "type": "別綴り"
       }
     ]
   },
@@ -7560,7 +7813,6 @@
     "id": "term-maessig",
     "exampleVariants": [
       "mäßiger",
-      "mäßigt",
       "mäßigen",
       "mässig"
     ],
@@ -7570,16 +7822,12 @@
         "type": "形容詞・副詞の変化"
       },
       {
-        "form": "mäßigt",
-        "type": "形容詞・副詞の変化"
-      },
-      {
         "form": "mäßigen",
-        "type": "動詞の活用"
+        "type": "形容詞・関連動詞"
       },
       {
         "form": "mässig",
-        "type": "形容詞・副詞の変化"
+        "type": "別綴り"
       }
     ]
   },
@@ -7587,23 +7835,13 @@
   "maessigen": {
     "id": "term-maessigen",
     "exampleVariants": [
-      "mäßiger",
       "mäßigend",
-      "mässig",
       "mäßigt"
     ],
     "exampleVariantDetails": [
       {
-        "form": "mäßiger",
-        "type": "形容詞・副詞の変化"
-      },
-      {
         "form": "mäßigend",
         "type": "分詞"
-      },
-      {
-        "form": "mässig",
-        "type": "形容詞・副詞の変化"
       },
       {
         "form": "mäßigt",
@@ -7706,7 +7944,18 @@
   "mit-vollausladendem-ton": "term-mit-vollausladendem-ton",
   "mit-vollster-kraft-im-tempo-etwas-verzoegernd-und-auch-so-bleiben-bis-tempo-i": "term-mit-vollster-kraft-im-tempo-etwas-verzoegernd-und-auch-so-bleiben-bis-tempo-i",
   "mitte": "term-mitte",
-  "mitteltuer": "term-mitteltuer",
+  "mitteltuer": {
+    "id": "term-mitteltuer",
+    "exampleVariants": [
+      "Mitteltüre"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Mitteltüre",
+        "type": "別綴り"
+      }
+    ]
+  },
   "modificiren": "term-modificiren",
   "moeglicherweise": "term-moeglicherweise",
   "moeglichst-auf-der-g-saite-zu-spielen": "term-moeglichst-auf-der-g-saite-zu-spielen",
@@ -7798,11 +8047,11 @@
     "exampleVariantDetails": [
       {
         "form": "nachahmen",
-        "type": "動詞の活用"
+        "type": "関連動詞"
       },
       {
         "form": "nachahmend",
-        "type": "分詞"
+        "type": "関連動詞の現在分詞"
       }
     ]
   },
@@ -7969,7 +8218,18 @@
   "noch-einmal": "term-noch-einmal",
   "noch-immer": "term-noch-immer",
   "noch-mehr": "term-noch-mehr",
-  "nochmals": "term-nochmals",
+  "nochmals": {
+    "id": "term-nochmals",
+    "exampleVariants": [
+      "nochmal"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "nochmal",
+        "type": "別綴り"
+      }
+    ]
+  },
   "notfall": {
     "id": "term-notfall",
     "exampleVariants": [
@@ -8154,7 +8414,18 @@
   "potpourri": "term-potpourri",
   "praecis": "term-praecis",
   "praecis-sehr-leicht-markieren": "term-praecis-sehr-leicht-markieren",
-  "praegnant": "term-praegnant",
+  "praegnant": {
+    "id": "term-praegnant",
+    "exampleVariants": [
+      "prägnantestem"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "prägnantestem",
+        "type": "形容詞・副詞の変化"
+      }
+    ]
+  },
   "prickelnd": "term-prickelnd",
   "proportioniert": "term-proportioniert",
   "pult": {
@@ -8178,12 +8449,22 @@
   "quelle": {
     "id": "term-quelle",
     "exampleVariants": [
-      "Quell"
+      "Quell",
+      "Quells",
+      "Quelles"
     ],
     "exampleVariantDetails": [
       {
         "form": "Quell",
-        "type": "名詞の格・数"
+        "type": "関連名詞"
+      },
+      {
+        "form": "Quells",
+        "type": "関連名詞の属格形"
+      },
+      {
+        "form": "Quelles",
+        "type": "関連名詞の属格形"
       }
     ]
   },
@@ -8377,11 +8658,16 @@
   "ring": {
     "id": "term-ring",
     "exampleVariants": [
-      "Ringes"
+      "Ringes",
+      "Ringe"
     ],
     "exampleVariantDetails": [
       {
         "form": "Ringes",
+        "type": "名詞の格・数"
+      },
+      {
+        "form": "Ringe",
         "type": "名詞の格・数"
       }
     ]
@@ -8664,12 +8950,17 @@
   "schar": {
     "id": "term-schar",
     "exampleVariants": [
-      "Scharen"
+      "Scharen",
+      "Schaar"
     ],
     "exampleVariantDetails": [
       {
         "form": "Scharen",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Schaar",
+        "type": "旧綴り"
       }
     ]
   },
@@ -8743,7 +9034,7 @@
       },
       {
         "form": "Schauder",
-        "type": "名詞の格・数"
+        "type": "関連名詞"
       }
     ]
   },
@@ -8874,11 +9165,11 @@
       },
       {
         "form": "schlagen",
-        "type": "動詞の活用"
+        "type": "関連動詞"
       },
       {
         "form": "schlägt",
-        "type": "動詞の活用"
+        "type": "関連動詞の活用"
       },
       {
         "form": "Schlage",
@@ -8927,7 +9218,7 @@
       },
       {
         "form": "schleifend",
-        "type": "分詞"
+        "type": "現在分詞"
       },
       {
         "form": "geschliffen",
@@ -9291,12 +9582,22 @@
   "schwammschlaegel": {
     "id": "term-schwammschlaegel",
     "exampleVariants": [
-      "Schwammschlägeln"
+      "Schwammschlägeln",
+      "Schwammschl",
+      "Schw"
     ],
     "exampleVariantDetails": [
       {
         "form": "Schwammschlägeln",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Schwammschl",
+        "type": "省略形"
+      },
+      {
+        "form": "Schw",
+        "type": "省略形"
       }
     ]
   },
@@ -9417,7 +9718,7 @@
     "exampleVariantDetails": [
       {
         "form": "sehnsüchtig",
-        "type": "該当なし"
+        "type": "関連形容詞"
       }
     ]
   },
@@ -9429,7 +9730,7 @@
     "exampleVariantDetails": [
       {
         "form": "Sehnsucht",
-        "type": "該当なし"
+        "type": "関連名詞"
       }
     ]
   },
@@ -9479,11 +9780,21 @@
   "selig": {
     "id": "term-selig",
     "exampleVariants": [
-      "Selige"
+      "Selige",
+      "seliger",
+      "seligem"
     ],
     "exampleVariantDetails": [
       {
         "form": "Selige",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "seliger",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "seligem",
         "type": "形容詞・副詞の変化"
       }
     ]
@@ -9558,7 +9869,9 @@
     "id": "term-sinnen",
     "exampleVariants": [
       "sinnend",
-      "sinnt"
+      "sinnt",
+      "sinnender",
+      "sinnenden"
     ],
     "exampleVariantDetails": [
       {
@@ -9568,6 +9881,14 @@
       {
         "form": "sinnt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "sinnender",
+        "type": "現在分詞"
+      },
+      {
+        "form": "sinnenden",
+        "type": "現在分詞"
       }
     ]
   },
@@ -9698,7 +10019,7 @@
     "exampleVariantDetails": [
       {
         "form": "Spitze",
-        "type": "該当なし"
+        "type": "関連名詞"
       }
     ]
   },
@@ -9874,7 +10195,9 @@
       "steigen",
       "steigend",
       "gestiegen",
-      "steigt"
+      "steigt",
+      "steigender",
+      "steigendem"
     ],
     "exampleVariantDetails": [
       {
@@ -9892,6 +10215,14 @@
       {
         "form": "steigt",
         "type": "動詞の活用"
+      },
+      {
+        "form": "steigender",
+        "type": "現在分詞"
+      },
+      {
+        "form": "steigendem",
+        "type": "現在分詞"
       }
     ]
   },
@@ -9904,7 +10235,8 @@
       "gesteigert",
       "gesteigertem",
       "gesteigerter",
-      "steigerndem"
+      "steigerndem",
+      "Gesteigerte"
     ],
     "exampleVariantDetails": [
       {
@@ -9917,7 +10249,7 @@
       },
       {
         "form": "Steigerung",
-        "type": "該当なし"
+        "type": "関連名詞"
       },
       {
         "form": "gesteigert",
@@ -9934,6 +10266,10 @@
       {
         "form": "steigerndem",
         "type": "現在分詞"
+      },
+      {
+        "form": "Gesteigerte",
+        "type": "過去分詞の語尾変化"
       }
     ]
   },
@@ -10062,7 +10398,7 @@
       },
       {
         "form": "Strahl",
-        "type": "該当なし"
+        "type": "関連名詞"
       },
       {
         "form": "strahlend",
@@ -10098,12 +10434,17 @@
   "streiche": {
     "id": "term-streiche",
     "exampleVariants": [
-      "Streiche"
+      "Streiche",
+      "Streich"
     ],
     "exampleVariantDetails": [
       {
         "form": "Streiche",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Streich",
+        "type": "単数形"
       }
     ]
   },
@@ -10180,7 +10521,7 @@
       },
       {
         "form": "Strenge",
-        "type": "名詞の格・数"
+        "type": "関連名詞"
       }
     ]
   },
@@ -10325,12 +10666,17 @@
   "suessen": {
     "id": "term-suessen",
     "exampleVariants": [
-      "süßer"
+      "süßer",
+      "süss"
     ],
     "exampleVariantDetails": [
       {
         "form": "süßer",
-        "type": "語形変化（要分類）"
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "süss",
+        "type": "形容詞の基本形"
       }
     ]
   },
@@ -10379,7 +10725,9 @@
     "exampleVariants": [
       "Thal",
       "Tale",
-      "Tales"
+      "Tales",
+      "Thale",
+      "Thales"
     ],
     "exampleVariantDetails": [
       {
@@ -10393,6 +10741,14 @@
       {
         "form": "Tales",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Thale",
+        "type": "旧綴り"
+      },
+      {
+        "form": "Thales",
+        "type": "旧綴り"
       }
     ]
   },
@@ -10427,7 +10783,7 @@
     "exampleVariantDetails": [
       {
         "form": "Tellern",
-        "type": "語形変化（要分類）"
+        "type": "名詞の格・数"
       }
     ]
   },
@@ -10476,7 +10832,7 @@
     "exampleVariantDetails": [
       {
         "form": "Tiefe",
-        "type": "名詞の格・数"
+        "type": "形容詞・関連名詞"
       },
       {
         "form": "tiefem",
@@ -10726,23 +11082,7 @@
       }
     ]
   },
-  "trocken": {
-    "id": "term-trocken",
-    "exampleVariants": [
-      "Trocknen",
-      "trocknet"
-    ],
-    "exampleVariantDetails": [
-      {
-        "form": "Trocknen",
-        "type": "該当なし"
-      },
-      {
-        "form": "trocknet",
-        "type": "動詞の活用"
-      }
-    ]
-  },
+  "trocken": "term-trocken",
   "trommelst-trommelstoecken": {
     "id": "term-trommelst-trommelstoecken",
     "original": "Trommelst., Trommelstöcken"
@@ -10784,12 +11124,14 @@
     "exampleVariants": [
       "Türe",
       "Thür",
-      "Türen"
+      "Türen",
+      "Thüre",
+      "Thüren"
     ],
     "exampleVariantDetails": [
       {
         "form": "Türe",
-        "type": "該当なし"
+        "type": "別綴り"
       },
       {
         "form": "Thür",
@@ -10798,6 +11140,14 @@
       {
         "form": "Türen",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Thüre",
+        "type": "旧綴り"
+      },
+      {
+        "form": "Thüren",
+        "type": "旧綴り"
       }
     ]
   },
@@ -11053,7 +11403,7 @@
       },
       {
         "form": "Ungeduld",
-        "type": "該当なし"
+        "type": "関連名詞"
       },
       {
         "form": "ungeduldiger",
@@ -11079,7 +11429,7 @@
       },
       {
         "form": "Ungeheuers",
-        "type": "名詞の格・数"
+        "type": "関連名詞の属格形"
       },
       {
         "form": "ungeheuere",
@@ -11240,7 +11590,7 @@
     "exampleVariantDetails": [
       {
         "form": "unterbrechen",
-        "type": "動詞の活用"
+        "type": "関連動詞"
       }
     ]
   },
@@ -11381,12 +11731,17 @@
   "verhallend": {
     "id": "term-verhallend",
     "exampleVariants": [
-      "verhallend"
+      "verhallend",
+      "verhallt"
     ],
     "exampleVariantDetails": [
       {
         "form": "verhallend",
         "type": "現在分詞"
+      },
+      {
+        "form": "verhallt",
+        "type": "動詞の活用"
       }
     ]
   },
@@ -11415,7 +11770,8 @@
       "verhüllte",
       "verhüllten",
       "verhüllender",
-      "verhüllet"
+      "verhüllet",
+      "verhülltem"
     ],
     "exampleVariantDetails": [
       {
@@ -11437,6 +11793,10 @@
       {
         "form": "verhüllet",
         "type": "動詞の活用"
+      },
+      {
+        "form": "verhülltem",
+        "type": "過去分詞の語尾変化"
       }
     ]
   },
@@ -11763,7 +12123,8 @@
     "id": "term-verwandeln",
     "exampleVariants": [
       "verwandelt",
-      "verwandelten"
+      "verwandelten",
+      "verwandelter"
     ],
     "exampleVariantDetails": [
       {
@@ -11773,6 +12134,10 @@
       {
         "form": "verwandelten",
         "type": "分詞"
+      },
+      {
+        "form": "verwandelter",
+        "type": "過去分詞の語尾変化"
       }
     ]
   },
@@ -12129,12 +12494,17 @@
   "vorne": {
     "id": "term-vorne",
     "exampleVariants": [
-      "Vorn"
+      "Vorn",
+      "vornen"
     ],
     "exampleVariantDetails": [
       {
         "form": "Vorn",
         "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "vornen",
+        "type": "別綴り"
       }
     ]
   },
@@ -12560,7 +12930,8 @@
       "wildem",
       "wilden",
       "Wildes",
-      "wildester"
+      "wildester",
+      "wilder"
     ],
     "exampleVariantDetails": [
       {
@@ -12581,6 +12952,10 @@
       },
       {
         "form": "wildester",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "wilder",
         "type": "形容詞・副詞の変化"
       }
     ]
@@ -12659,7 +13034,9 @@
       "Wütende",
       "wüthend",
       "Wütenden",
-      "wütendsten"
+      "wütendsten",
+      "wüthender",
+      "wüthendem"
     ],
     "exampleVariantDetails": [
       {
@@ -12688,6 +13065,14 @@
       },
       {
         "form": "wütendsten",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "wüthender",
+        "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "wüthendem",
         "type": "形容詞・副詞の変化"
       }
     ]
@@ -12727,7 +13112,8 @@
       "zarten",
       "zarter",
       "zarteren",
-      "zartester"
+      "zartester",
+      "zartest"
     ],
     "exampleVariantDetails": [
       {
@@ -12753,6 +13139,10 @@
       {
         "form": "zartester",
         "type": "形容詞・副詞の変化"
+      },
+      {
+        "form": "zartest",
+        "type": "最上級由来形"
       }
     ]
   },
@@ -12793,12 +13183,22 @@
   "zeitmass": {
     "id": "term-zeitmass",
     "exampleVariants": [
-      "Zeitmasse"
+      "Zeitmasse",
+      "Zeitmaass",
+      "Zeitmaasse"
     ],
     "exampleVariantDetails": [
       {
         "form": "Zeitmasse",
         "type": "名詞の格・数"
+      },
+      {
+        "form": "Zeitmaass",
+        "type": "旧綴り"
+      },
+      {
+        "form": "Zeitmaasse",
+        "type": "旧綴り"
       }
     ]
   },
@@ -12870,7 +13270,8 @@
       "zögernd",
       "zögernde",
       "zögernden",
-      "zögert"
+      "zögert",
+      "Zögern"
     ],
     "exampleVariantDetails": [
       {
@@ -12888,6 +13289,10 @@
       {
         "form": "zögert",
         "type": "動詞の活用"
+      },
+      {
+        "form": "Zögern",
+        "type": "不定詞・活用形・名詞化形"
       }
     ]
   },
@@ -12962,7 +13367,18 @@
   "zugleich": "term-zugleich",
   "zuletzt": "term-zuletzt",
   "zungenschlag": "term-zungenschlag",
-  "zungenstoss": "term-zungenstoss",
+  "zungenstoss": {
+    "id": "term-zungenstoss",
+    "exampleVariants": [
+      "Zungenst"
+    ],
+    "exampleVariantDetails": [
+      {
+        "form": "Zungenst",
+        "type": "省略形"
+      }
+    ]
+  },
   "zurueck": "term-zurueck",
   "zurueckhaltend": {
     "id": "term-zurueckhaltend",
@@ -12973,7 +13389,8 @@
       "zurückhalten",
       "zurückgehalten",
       "zurückzuhalten",
-      "zurückhält"
+      "zurückhält",
+      "zurückhalt"
     ],
     "exampleVariantDetails": [
       {
@@ -13003,6 +13420,10 @@
       {
         "form": "zurückhält",
         "type": "動詞の活用"
+      },
+      {
+        "form": "zurückhalt",
+        "type": "省略形"
       }
     ]
   },
@@ -13986,7 +14407,7 @@
     "id": "term-bloss",
     "original": "blos",
     "canonical": "bloß",
-    "type": "該当なし"
+    "type": "別綴り"
   },
   "blumen": {
     "id": "term-blume",
@@ -14262,7 +14683,7 @@
     "id": "term-durchweg",
     "original": "durchwegs",
     "canonical": "durchweg",
-    "type": "該当なし"
+    "type": "別綴り"
   },
   "duesterer": {
     "id": "term-duester",
@@ -14682,7 +15103,7 @@
     "id": "term-erst",
     "original": "erste",
     "canonical": "erst",
-    "type": "該当なし"
+    "type": "形容詞・副詞の変化"
   },
   "ersterbenden": {
     "id": "term-ersterbend",
@@ -15942,7 +16363,7 @@
     "id": "term-heulend",
     "original": "Heulen",
     "canonical": "heulend",
-    "type": "該当なし"
+    "type": "不定詞・活用形・名詞化形"
   },
   "himmels": {
     "id": "term-himmel",
@@ -16158,7 +16579,7 @@
     "id": "term-knix",
     "original": "knixt",
     "canonical": "Knix",
-    "type": "動詞の活用"
+    "type": "関連動詞の活用"
   },
   "knicks": {
     "id": "term-knix",
@@ -16362,7 +16783,7 @@
     "id": "term-leiblakai",
     "original": "Leiblakei",
     "canonical": "Leiblakai",
-    "type": "該当なし"
+    "type": "別綴り"
   },
   "leichen": {
     "id": "term-leiche",
@@ -16446,7 +16867,7 @@
     "id": "term-livree",
     "original": "Livrée",
     "canonical": "Livree",
-    "type": "該当なし"
+    "type": "別綴り"
   },
   "luftpausen": {
     "id": "term-luftpause",
@@ -16556,17 +16977,17 @@
     "canonical": "mäßig",
     "type": "形容詞・副詞の変化"
   },
-  "maessigt": {
-    "id": "term-maessig",
-    "original": "mäßigt",
-    "canonical": "mäßig",
-    "type": "形容詞・副詞の変化"
-  },
   "maessigend": {
     "id": "term-maessigen",
     "original": "mäßigend",
     "canonical": "mäßigen",
     "type": "分詞"
+  },
+  "maessigt": {
+    "id": "term-maessigen",
+    "original": "mäßigt",
+    "canonical": "mäßigen",
+    "type": "動詞の活用"
   },
   "meere": {
     "id": "term-meer",
@@ -16626,13 +17047,13 @@
     "id": "term-nachahmung",
     "original": "nachahmen",
     "canonical": "Nachahmung",
-    "type": "動詞の活用"
+    "type": "関連動詞"
   },
   "nachahmend": {
     "id": "term-nachahmung",
     "original": "nachahmend",
     "canonical": "Nachahmung",
-    "type": "分詞"
+    "type": "関連動詞の現在分詞"
   },
   "nachlassend": {
     "id": "term-nachlassen",
@@ -16752,7 +17173,7 @@
     "id": "term-quelle",
     "original": "Quell",
     "canonical": "Quelle",
-    "type": "名詞の格・数"
+    "type": "関連名詞"
   },
   "rande": {
     "id": "term-rand",
@@ -16956,7 +17377,7 @@
     "id": "term-schaudernd",
     "original": "Schauder",
     "canonical": "schaudernd",
-    "type": "名詞の格・数"
+    "type": "関連名詞"
   },
   "schauerlicher": {
     "id": "term-schauerlich",
@@ -17022,13 +17443,13 @@
     "id": "term-schlag",
     "original": "schlagen",
     "canonical": "Schlag",
-    "type": "動詞の活用"
+    "type": "関連動詞"
   },
   "schlaegt": {
     "id": "term-schlag",
     "original": "schlägt",
     "canonical": "Schlag",
-    "type": "動詞の活用"
+    "type": "関連動詞の活用"
   },
   "schlage": {
     "id": "term-schlag",
@@ -17058,7 +17479,7 @@
     "id": "term-schleifen",
     "original": "schleifend",
     "canonical": "schleifen",
-    "type": "分詞"
+    "type": "現在分詞"
   },
   "schleppend": {
     "id": "term-schleppen",
@@ -17376,7 +17797,7 @@
     "id": "term-spitz",
     "original": "Spitze",
     "canonical": "Spitz",
-    "type": "該当なし"
+    "type": "関連名詞"
   },
   "sprachrohre": {
     "id": "term-sprachrohr",
@@ -17454,7 +17875,7 @@
     "id": "term-steigern",
     "original": "Steigerung",
     "canonical": "steigern",
-    "type": "該当なし"
+    "type": "関連名詞"
   },
   "stellungen": {
     "id": "term-stellung",
@@ -17502,7 +17923,7 @@
     "id": "term-strahlen",
     "original": "Strahl",
     "canonical": "strahlen",
-    "type": "該当なし"
+    "type": "関連名詞"
   },
   "strahlend": {
     "id": "term-strahlen",
@@ -17538,7 +17959,7 @@
     "id": "term-streng",
     "original": "Strenge",
     "canonical": "streng",
-    "type": "名詞の格・数"
+    "type": "関連名詞"
   },
   "stuehle": {
     "id": "term-stuhl",
@@ -17664,7 +18085,7 @@
     "id": "term-tief",
     "original": "Tiefe",
     "canonical": "tief",
-    "type": "名詞の格・数"
+    "type": "形容詞・関連名詞"
   },
   "tisches": {
     "id": "term-tisch",
@@ -17738,18 +18159,6 @@
     "canonical": "tritt auf",
     "type": "不定詞"
   },
-  "trocknen": {
-    "id": "term-trocken",
-    "original": "Trocknen",
-    "canonical": "trocken",
-    "type": "該当なし"
-  },
-  "trocknet": {
-    "id": "term-trocken",
-    "original": "trocknet",
-    "canonical": "trocken",
-    "type": "動詞の活用"
-  },
   "trotzige": {
     "id": "term-trotzig",
     "original": "trotzige",
@@ -17772,7 +18181,7 @@
     "id": "term-tuer",
     "original": "Türe",
     "canonical": "Tür",
-    "type": "該当なし"
+    "type": "別綴り"
   },
   "thuer": {
     "id": "term-tuer",
@@ -17886,7 +18295,7 @@
     "id": "term-ungeduldig",
     "original": "Ungeduld",
     "canonical": "ungeduldig",
-    "type": "該当なし"
+    "type": "関連名詞"
   },
   "ungeduldiger": {
     "id": "term-ungeduldig",
@@ -17904,7 +18313,7 @@
     "id": "term-ungeheuer",
     "original": "Ungeheuers",
     "canonical": "ungeheuer",
-    "type": "名詞の格・数"
+    "type": "関連名詞の属格形"
   },
   "ungeheuere": {
     "id": "term-ungeheuer",
@@ -18876,13 +19285,13 @@
     "id": "term-gross",
     "original": "grossen",
     "canonical": "groß",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "grosser": {
     "id": "term-gross",
     "original": "grosser",
     "canonical": "groß",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "waehrenddem": {
     "id": "term-waehrend",
@@ -18894,43 +19303,37 @@
     "id": "term-hell",
     "original": "heller",
     "canonical": "hell",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "breiter": {
     "id": "term-breit",
     "original": "breiter",
     "canonical": "breit",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "ganzes": {
     "id": "term-ganz",
     "original": "Ganzes",
     "canonical": "ganz",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "flotter": {
     "id": "term-flott",
     "original": "flotter",
     "canonical": "flott",
-    "type": "語形変化（要分類）"
-  },
-  "dienende": {
-    "id": "term-diener",
-    "original": "dienende",
-    "canonical": "Diener",
-    "type": "語形変化（要分類）"
+    "type": "比較級"
   },
   "suesser": {
     "id": "term-suessen",
     "original": "süßer",
     "canonical": "süßen",
-    "type": "語形変化（要分類）"
+    "type": "形容詞・副詞の変化"
   },
   "tellern": {
     "id": "term-teller",
     "original": "Tellern",
     "canonical": "Teller",
-    "type": "語形変化（要分類）"
+    "type": "名詞の格・数"
   },
   "abgenommen": {
     "id": "term-abnehmen",
@@ -21206,12 +21609,6 @@
     "canonical": "Spiegel",
     "type": "名詞の格・数"
   },
-  "saettigend": {
-    "id": "term-gesaettigten",
-    "original": "sättigend",
-    "canonical": "gesättigten",
-    "type": "現在分詞"
-  },
   "weine": {
     "id": "term-wein",
     "original": "Weine",
@@ -21223,5 +21620,515 @@
     "original": "Winke",
     "canonical": "Wink",
     "type": "名詞の格・数"
+  },
+  "wilder": {
+    "id": "term-wild",
+    "original": "wilder",
+    "canonical": "wild",
+    "type": "形容詞・副詞の変化"
+  },
+  "steigender": {
+    "id": "term-steigen",
+    "original": "steigender",
+    "canonical": "steigen",
+    "type": "現在分詞"
+  },
+  "hoechst": {
+    "id": "term-hoch",
+    "original": "höchst",
+    "canonical": "hoch",
+    "type": "最上級由来形"
+  },
+  "steigendem": {
+    "id": "term-steigen",
+    "original": "steigendem",
+    "canonical": "steigen",
+    "type": "現在分詞"
+  },
+  "gestopfte": {
+    "id": "term-gestopft",
+    "original": "gestopfte",
+    "canonical": "gestopft",
+    "type": "形容詞・副詞の変化"
+  },
+  "gluehenden": {
+    "id": "term-gluehen",
+    "original": "glühenden",
+    "canonical": "glühen",
+    "type": "現在分詞"
+  },
+  "seliger": {
+    "id": "term-selig",
+    "original": "seliger",
+    "canonical": "selig",
+    "type": "形容詞・副詞の変化"
+  },
+  "abnehmendes": {
+    "id": "term-abnehmen",
+    "original": "abnehmendes",
+    "canonical": "abnehmen",
+    "type": "現在分詞"
+  },
+  "athemlos": {
+    "id": "term-atemlos",
+    "original": "athemlos",
+    "canonical": "atemlos",
+    "type": "旧綴り"
+  },
+  "bedecktes": {
+    "id": "term-bedecken",
+    "original": "bedecktes",
+    "canonical": "bedecken",
+    "type": "過去分詞の語尾変化"
+  },
+  "drohendsten": {
+    "id": "term-drohend",
+    "original": "drohendsten",
+    "canonical": "drohend",
+    "type": "形容詞・副詞の変化"
+  },
+  "seligem": {
+    "id": "term-selig",
+    "original": "seligem",
+    "canonical": "selig",
+    "type": "形容詞・副詞の変化"
+  },
+  "verhuelltem": {
+    "id": "term-verhuellen",
+    "original": "verhülltem",
+    "canonical": "verhüllen",
+    "type": "過去分詞の語尾変化"
+  },
+  "gesteigerte": {
+    "id": "term-steigern",
+    "original": "Gesteigerte",
+    "canonical": "steigern",
+    "type": "過去分詞の語尾変化"
+  },
+  "sinnender": {
+    "id": "term-sinnen",
+    "original": "sinnender",
+    "canonical": "sinnen",
+    "type": "現在分詞"
+  },
+  "abnehmender": {
+    "id": "term-abnehmen",
+    "original": "abnehmender",
+    "canonical": "abnehmen",
+    "type": "現在分詞"
+  },
+  "sinnenden": {
+    "id": "term-sinnen",
+    "original": "sinnenden",
+    "canonical": "sinnen",
+    "type": "現在分詞"
+  },
+  "blaetter": {
+    "id": "term-blatt",
+    "original": "Blätter",
+    "canonical": "Blatt",
+    "type": "名詞の格・数"
+  },
+  "geeilt": {
+    "id": "term-eilen",
+    "original": "geeilt",
+    "canonical": "eilen",
+    "type": "過去分詞"
+  },
+  "ausklingend": {
+    "id": "term-ausklingen",
+    "original": "ausklingend",
+    "canonical": "ausklingen",
+    "type": "現在分詞"
+  },
+  "caesuren": {
+    "id": "term-caesur",
+    "original": "Cäsuren",
+    "canonical": "Cäsur",
+    "type": "名詞の格・数"
+  },
+  "praegnantestem": {
+    "id": "term-praegnant",
+    "original": "prägnantestem",
+    "canonical": "prägnant",
+    "type": "形容詞・副詞の変化"
+  },
+  "discret": {
+    "id": "term-diskret",
+    "original": "discret",
+    "canonical": "diskret",
+    "type": "旧綴り"
+  },
+  "leisest": {
+    "id": "term-leise",
+    "original": "leisest",
+    "canonical": "leise",
+    "type": "最上級由来形"
+  },
+  "zartest": {
+    "id": "term-zart",
+    "original": "zartest",
+    "canonical": "zart",
+    "type": "最上級由来形"
+  },
+  "klingenden": {
+    "id": "term-klingen",
+    "original": "klingenden",
+    "canonical": "klingen",
+    "type": "現在分詞"
+  },
+  "geleitet": {
+    "id": "term-geleiten",
+    "original": "geleitet",
+    "canonical": "geleiten",
+    "type": "過去分詞・動詞の活用"
+  },
+  "gedeckt": {
+    "id": "term-decken",
+    "original": "gedeckt",
+    "canonical": "decken",
+    "type": "過去分詞"
+  },
+  "gedeckten": {
+    "id": "term-decken",
+    "original": "gedeckten",
+    "canonical": "decken",
+    "type": "過去分詞の語尾変化"
+  },
+  "gedeckter": {
+    "id": "term-decken",
+    "original": "gedeckter",
+    "canonical": "decken",
+    "type": "過去分詞の語尾変化"
+  },
+  "verwandelter": {
+    "id": "term-verwandeln",
+    "original": "verwandelter",
+    "canonical": "verwandeln",
+    "type": "過去分詞の語尾変化"
+  },
+  "dichten": {
+    "id": "term-dicht",
+    "original": "dichten",
+    "canonical": "dicht",
+    "type": "形容詞・副詞の変化"
+  },
+  "erstes": {
+    "id": "term-erst",
+    "original": "Erstes",
+    "canonical": "erst",
+    "type": "形容詞・副詞の変化"
+  },
+  "ringe": {
+    "id": "term-ring",
+    "original": "Ringe",
+    "canonical": "Ring",
+    "type": "名詞の格・数"
+  },
+  "aug": {
+    "id": "term-auge",
+    "original": "Aug",
+    "canonical": "Auge",
+    "type": "省略形"
+  },
+  "mitteltuere": {
+    "id": "term-mitteltuer",
+    "original": "Mitteltüre",
+    "canonical": "Mitteltür",
+    "type": "別綴り"
+  },
+  "haeupten": {
+    "id": "term-haupt",
+    "original": "Häupten",
+    "canonical": "Haupt",
+    "type": "関連表現"
+  },
+  "vornen": {
+    "id": "term-vorne",
+    "original": "vornen",
+    "canonical": "vorne",
+    "type": "別綴り"
+  },
+  "quells": {
+    "id": "term-quelle",
+    "original": "Quells",
+    "canonical": "Quelle",
+    "type": "関連名詞の属格形"
+  },
+  "quelles": {
+    "id": "term-quelle",
+    "original": "Quelles",
+    "canonical": "Quelle",
+    "type": "関連名詞の属格形"
+  },
+  "suess": {
+    "id": "term-suessen",
+    "original": "süss",
+    "canonical": "süßen",
+    "type": "形容詞の基本形"
+  },
+  "nochmal": {
+    "id": "term-nochmals",
+    "original": "nochmal",
+    "canonical": "nochmals",
+    "type": "別綴り"
+  },
+  "knixen": {
+    "id": "term-knix",
+    "original": "Knixen",
+    "canonical": "Knix",
+    "type": "名詞の格・数"
+  },
+  "darstellenden": {
+    "id": "term-darstellen",
+    "original": "Darstellenden",
+    "canonical": "darstellen",
+    "type": "名詞化形"
+  },
+  "gefolgt": {
+    "id": "term-folgt",
+    "original": "gefolgt",
+    "canonical": "folgt",
+    "type": "過去分詞"
+  },
+  "bleibend": {
+    "id": "term-bleibt",
+    "original": "bleibend",
+    "canonical": "bleibt",
+    "type": "現在分詞"
+  },
+  "folgenden": {
+    "id": "term-folgt",
+    "original": "folgenden",
+    "canonical": "folgt",
+    "type": "現在分詞・名詞化形"
+  },
+  "folgende": {
+    "id": "term-folgt",
+    "original": "folgende",
+    "canonical": "folgt",
+    "type": "現在分詞・名詞化形"
+  },
+  "folgendem": {
+    "id": "term-folgt",
+    "original": "folgendem",
+    "canonical": "folgt",
+    "type": "現在分詞"
+  },
+  "zoegern": {
+    "id": "term-zoegernd",
+    "original": "Zögern",
+    "canonical": "zögernd",
+    "type": "不定詞・活用形・名詞化形"
+  },
+  "thuere": {
+    "id": "term-tuer",
+    "original": "Thüre",
+    "canonical": "Tür",
+    "type": "旧綴り"
+  },
+  "thueren": {
+    "id": "term-tuer",
+    "original": "Thüren",
+    "canonical": "Tür",
+    "type": "旧綴り"
+  },
+  "zeitmaass": {
+    "id": "term-zeitmass",
+    "original": "Zeitmaass",
+    "canonical": "Zeitmaß",
+    "type": "旧綴り"
+  },
+  "zeitmaasse": {
+    "id": "term-zeitmass",
+    "original": "Zeitmaasse",
+    "canonical": "Zeitmaß",
+    "type": "旧綴り"
+  },
+  "wuth": {
+    "id": "term-wut",
+    "original": "Wuth",
+    "canonical": "Wut",
+    "type": "旧綴り"
+  },
+  "wuethender": {
+    "id": "term-wuetend",
+    "original": "wüthender",
+    "canonical": "wütend",
+    "type": "形容詞・副詞の変化"
+  },
+  "wuethendem": {
+    "id": "term-wuetend",
+    "original": "wüthendem",
+    "canonical": "wütend",
+    "type": "形容詞・副詞の変化"
+  },
+  "thale": {
+    "id": "term-tal",
+    "original": "Thale",
+    "canonical": "Tal",
+    "type": "旧綴り"
+  },
+  "thales": {
+    "id": "term-tal",
+    "original": "Thales",
+    "canonical": "Tal",
+    "type": "旧綴り"
+  },
+  "schaar": {
+    "id": "term-schar",
+    "original": "Schaar",
+    "canonical": "Schar",
+    "type": "旧綴り"
+  },
+  "demuethigen": {
+    "id": "term-demuetig",
+    "original": "demüthigen",
+    "canonical": "demütig",
+    "type": "形容詞・副詞の変化"
+  },
+  "anmuthiges": {
+    "id": "term-anmutig",
+    "original": "anmuthiges",
+    "canonical": "anmutig",
+    "type": "形容詞・副詞の変化"
+  },
+  "unmuthe": {
+    "id": "term-unmut",
+    "original": "Unmuthe",
+    "canonical": "Unmut",
+    "type": "旧綴り"
+  },
+  "hinaufziehn": {
+    "id": "term-hinaufziehen",
+    "original": "hinaufziehn",
+    "canonical": "hinaufziehen",
+    "type": "省略形"
+  },
+  "flageolet": {
+    "id": "term-flageolett",
+    "original": "Flageolet",
+    "canonical": "Flageolett",
+    "type": "別綴り"
+  },
+  "flag": {
+    "id": "term-flageolett",
+    "original": "Flag",
+    "canonical": "Flageolett",
+    "type": "省略形"
+  },
+  "flageol": {
+    "id": "term-flageolett",
+    "original": "Flageol",
+    "canonical": "Flageolett",
+    "type": "省略形"
+  },
+  "bog": {
+    "id": "term-bogen",
+    "original": "Bog",
+    "canonical": "Bogen",
+    "type": "省略形"
+  },
+  "schwammschl": {
+    "id": "term-schwammschlaegel",
+    "original": "Schwammschl",
+    "canonical": "Schwammschlägel",
+    "type": "省略形"
+  },
+  "schw": {
+    "id": "term-schwammschlaegel",
+    "original": "Schw",
+    "canonical": "Schwammschlägel",
+    "type": "省略形"
+  },
+  "griffbr": {
+    "id": "term-griffbrett",
+    "original": "Griffbr",
+    "canonical": "Griffbrett",
+    "type": "省略形"
+  },
+  "zungenst": {
+    "id": "term-zungenstoss",
+    "original": "Zungenst",
+    "canonical": "Zungenstoß",
+    "type": "省略形"
+  },
+  "orch": {
+    "id": "term-orchester",
+    "original": "Orch",
+    "canonical": "Orchester",
+    "type": "省略形"
+  },
+  "dirig": {
+    "id": "term-dirigent",
+    "original": "Dirig",
+    "canonical": "Dirigent",
+    "type": "省略形"
+  },
+  "anm": {
+    "id": "term-anmerkung",
+    "original": "Anm",
+    "canonical": "Anmerkung",
+    "type": "省略形"
+  },
+  "anmerk": {
+    "id": "term-anmerkung",
+    "original": "Anmerk",
+    "canonical": "Anmerkung",
+    "type": "省略形"
+  },
+  "hervortr": {
+    "id": "term-hervortretend",
+    "original": "hervortr",
+    "canonical": "hervortretend",
+    "type": "省略形"
+  },
+  "zurueckhalt": {
+    "id": "term-zurueckhaltend",
+    "original": "zurückhalt",
+    "canonical": "zurückhaltend",
+    "type": "省略形"
+  },
+  "dopp": {
+    "id": "term-doppelt",
+    "original": "dopp",
+    "canonical": "doppelt",
+    "type": "省略形"
+  },
+  "reih": {
+    "id": "term-reihe",
+    "original": "Reih",
+    "canonical": "Reihe",
+    "type": "省略形"
+  },
+  "durchs": {
+    "id": "term-durch",
+    "original": "durchs",
+    "canonical": "durch",
+    "type": "縮約形"
+  },
+  "streich": {
+    "id": "term-streiche",
+    "original": "Streich",
+    "canonical": "Streiche",
+    "type": "単数形"
+  },
+  "verhallt": {
+    "id": "term-verhallend",
+    "original": "verhallt",
+    "canonical": "verhallend",
+    "type": "動詞の活用"
+  },
+  "flageolets": {
+    "id": "term-flageolett",
+    "original": "Flageolets",
+    "canonical": "Flageolett",
+    "type": "名詞の格・数"
+  },
+  "befehl": {
+    "id": "term-befehlend",
+    "original": "Befehl",
+    "canonical": "befehlend",
+    "type": "関連名詞"
   }
 }
