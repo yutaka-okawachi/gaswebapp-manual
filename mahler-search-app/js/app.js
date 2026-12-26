@@ -1139,8 +1139,8 @@ function normalizeDictionaryScoreReferences(value) {
       if(start>=0&&pdf?.[1]===page[1]&&printed?.[1]===page[1])matches.push({j,start,end,label});
     }
     if(matches.length!==1)continue;
-    const m=matches[0],label=ja?'（参照譜：'+m.label+'，使用楽譜一覧掲載）':'(Reference score: '+m.label+'; linked in the source list.)';
-    lines[m.j]=lines[m.j].slice(0,m.start+1)+label+lines[m.j].slice(m.end);lines.splice(i,1);i--;changed=true;
+    const m=matches[0],label=ja?'参照譜：['+m.label+'，使用楽譜一覧掲載':'Reference score: ['+m.label+'; linked in the source list';
+    lines[m.j]=lines[m.j].slice(0,m.start)+label+lines[m.j].slice(m.end);lines.splice(i,1);i--;changed=true;
   }
   for(let i=0;i<lines.length;i++){
     const ja=/^\s*（参照譜[：:]\s*(.+)）\s*$/.exec(lines[i]);
@@ -1169,8 +1169,8 @@ function normalizeDictionaryScoreReferences(value) {
       const detail=label[2].replace(/[（(]\s*PDF\s*(?:通算\s*)?(?:p\.\s*)?[0-9]+\s*(?:頁)?\s*[）)]/i,'').trim();
       const jaPdf=/pdf通算\s*p\./i.test(link[1])?'／pdf通算 p. '+page[1]:'／PDF'+page[1]+'頁';
       const pages=already?printed:printed+(ja?jaPdf:' / PDF p. '+page[1]);
-      const caption=ja?'（参照譜：'+work+'：'+pages+(detail?'，'+detail:'')+'）':'(Reference score: '+work+': '+pages+(detail?'; '+detail:'')+'.)';
-      candidates.push({index:j,markdown:'['+caption+']('+link[2]+')'});
+      const caption=ja?'参照譜：['+work+'：'+pages+(detail?'，'+detail:''):'Reference score: ['+work+': '+pages+(detail?'; '+detail:'');
+      candidates.push({index:j,markdown:caption+']('+link[2]+')'});
     }
     if(candidates.length!==1)continue;
     const match=candidates[0],other=lines.slice(header+1,i).some((line,j)=>header+1+j!==match.index&&line.trim());

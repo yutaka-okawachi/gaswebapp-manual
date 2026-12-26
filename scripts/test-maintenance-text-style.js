@@ -25,7 +25,7 @@ for(const tab of ['GM','RW','RS','Notes'])test(tab+' uses two bounded current ad
 });
 for(const [tab,handler]of [['GM','rowCompletionGm_'],['RW','rowCompletionRw_'],['RS','rowCompletionRs_'],['Notes','rowCompletionNotes_']])test(tab+' named context and prompt bind tab-specific rules',()=>{
   const r=row(tab),context=c[handler](adoptedBook(tab),r),request=c.rowCompletionRequest_({tab}, {...r,targets:['ja','en']},'synthetic-model',context),input=JSON.parse(request.input);
-  assert.equal(input.tab,tab);assert.equal(context.tab,tab);assert.equal(input.style_version,'2026-11-06');assert(input.format_rules.length>=8);assert(input.adopted_style_examples.length);
+  assert.equal(input.tab,tab);assert.equal(context.tab,tab);assert.equal(input.style_version,'2026-12-26');assert(input.format_rules.length>=8);assert(input.adopted_style_examples.length);
   assert(input.format_rules.join('\n').includes('例の内容'));assert(input.format_rules.join('\n').includes('plate'));
   assert(!JSON.stringify(input).includes('NEVER_SEND'));assert.equal(request.store,false);
   assert.equal(input.format_rules.join('\n').includes('説明的な導入文は付けない'),tab==='Notes');
@@ -268,5 +268,25 @@ test('new example paragraphs need labels; same-paragraph ambiguity is accepted a
 test('quoted translation continuations remain literal within fully labelled new examples',()=>{
  const text="【General meanings】\nA string.\n\n【Examples in musical contexts】\n[GM]\nGerman: Original\nEnglish: 'Source transcription:\n\nGerman: Quoted wording\n【Usage notes】\nEnglish: Quoted wording\n'\n\n[RW: Oper]\nGerman: Second original\nEnglish: Second translation.";
  assert.equal(c.rowCompletionValidateText_(headingRow(),'en',text),text);
+});
+test('Notes use one external score label, preserve literal PDF URLs, and separate independent sources',()=>{
+ const url='https://example.test/score_(print).pdf#page=17';
+ const before='【一般的な意味】\n\n①意味．\n【参考資料】\n・[Duden：x](https://example.test/a)／[PONS：x](https://example.test/b)\n[参照譜：曲名]('+url+')（印刷 p. 15／pdf通算 p. 17．別版）';
+ const formatted='【一般的な意味】\n① 意味．\n\n【参考資料】\n[Duden: x](https://example.test/a)\n[PONS: x](https://example.test/b)\n\n参照譜：[曲名：印刷 p. 15／pdf通算 p. 17]('+url+')（別版）';
+ assert.equal(c.maintenanceNotesLayout_(before,'ja'),formatted);
+ assert.equal(c.maintenanceNotesLayout_(formatted,'ja'),formatted);
+ assert.equal(c.maintenanceNotesLayout_('（参照譜での確認位置：冒頭）\n\n[（参照譜：印刷 p. 15）]('+url+')','ja'),'（参照譜での確認位置：冒頭）\n参照譜：[印刷 p. 15]('+url+')');
+ assert.equal(c.maintenanceNotesLayout_('[Reference score: Work]('+url+') (printed p. 15 / PDF p. 17; different edition).','en'),'Reference score: [Work: printed p. 15 / PDF p. 17]('+url+') (different edition).');
+ const pair='[p. 1]('+url+'); [p. 2]('+url+')';
+ assert.equal(c.maintenanceNotesLayout_('(Reference score: '+pair+').','en'),'Reference score: '+pair+'.');
+ for (const line of ['[参照譜：X](https://example.test/unclosed','[参照譜：X](invalid)','[[score:foo]]','（参照譜：書誌だけ）'])assert.equal(c.maintenanceNotesLayout_(line,'ja'),line);
+});
+test('Notes keep quoted examples and fenced text intact and order only the main source tags',()=>{
+ const text='【Examples in musical contexts】\n[GM]\nGerman: “test\n\n【Usage notes】\nquote”\nEnglish: Original.\n[RW: Oper]\nGerman: next\nEnglish: More.';
+ assert.equal(c.maintenanceNotesLayout_(text,'en'),text.replace('\n[RW:', '\n\n[RW:'));
+ const fenced='~~~\n【一般的な意味】\n\n①文字\n~~~';
+ assert.equal(c.maintenanceNotesLayout_(fenced,'ja'),fenced);
+ assert.equal(c.maintenanceNotesTags_('[RS: Oper],  [B: 5], [GM], [RW: Oper], [GM]'),'[GM], [B: 5], [RW: Oper], [RS: Oper]');
+ assert.equal(c.maintenanceNotesTags_('資料 [GM]'),'資料 [GM]');
 });
 console.log('Maintenance current style: '+passed+' scenarios passed; tab-specific prompts/validators, real adopted ja/en examples, Notes shared formatting, optional equivalents, catalogue exceptions, protected quotations and contextual short translations. No API or Sheet writes.');

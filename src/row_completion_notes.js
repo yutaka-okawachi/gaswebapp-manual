@@ -42,7 +42,7 @@ function rowCompletionValidateSource_(row, text, book) {
     const current = rowCompletionNotesSourceCandidate_(book, row.snapshot.values);
     if (!current || current.value !== text) throw rowCompletionError_('出典候補の根拠となる用例が変更されました．');
   }
-  return text;
+  return maintenanceNotesTags_(text);
 }
 function rowCompletionNotesRestoreWorkTitles_(row, field, text) {
   if (row.tab !== 'Notes' || field !== 'en' || !row.snapshot.values.ja) return text;
@@ -50,7 +50,10 @@ function rowCompletionNotesRestoreWorkTitles_(row, field, text) {
   String(row.snapshot.values.ja).split(/\r?\n/).forEach(function (line) {
     const title = line.trim();
     const match = title.match(/^《([^《》]+)》( *(?:Op\.|TrV\b|WWV\b|WoO\b|AV\b).*)?$/i);
-    if (match) titles.set(match[1] + (match[2] || ''), title);
+    if (match) {
+      titles.set(match[1] + (match[2] || ''), title);
+      if (match[2]) titles.set(match[1] + ', ' + match[2].trim(), title);
+    }
   });
   if (!titles.size) return text;
   return text.replace(/^[ \t]*\S[^\r\n]*$/gm, function (line) {

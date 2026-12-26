@@ -15,6 +15,7 @@ for (const language of ['ja', 'en']) {
 }
 const fixture = 'Body\n\n【参考資料】\n・[Work Nowak版：当該脚注（PDF 154頁）](https://vmirror.imslp.org/files/imglnks/usimg/f/f5/IMSLP563860-PMLP10607-B_5_Nowak_IMSLP.pdf#page=154)\n\n（参照譜：Work Nowak版：印刷152頁）';
 assert.notEqual(c.normalizeDictionaryScoreReferences(fixture), fixture);
+assert.match(c.normalizeDictionaryScoreReferences(fixture), /\n参照譜：\[Work Nowak版：印刷152頁／PDF154頁/);
 for (const changed of [fixture.replace('Nowak版：印刷', 'Other版：印刷'), fixture.replace('PDF 154', 'PDF 153'), fixture.replace('https://vmirror.imslp.org/files/imglnks/usimg/f/f5/IMSLP563860-PMLP10607-B_5_Nowak_IMSLP.pdf#page=154', 'javascript:alert(1)'), fixture.replace('【参考資料】', '【本文】')]) assert.equal(c.normalizeDictionaryScoreReferences(changed), changed, 'Ambiguous/unsafe citations remain untouched');
 assert.equal(c.normalizeDictionaryScoreReferences(fixture.replace('印刷152', '印刷151')), fixture.replace('印刷152', '印刷151'), 'A different printed page is not silently merged');
 const other = fixture.replace('\n\n（参照譜', '\n[Duden](https://example.org/dictionary)\n\n（参照譜'); const merged = c.normalizeDictionaryScoreReferences(other); assert(merged.includes('[Duden](https://example.org/dictionary)')); assert(merged.includes('【参考資料】'));

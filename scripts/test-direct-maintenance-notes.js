@@ -31,7 +31,7 @@ function fixture() {
       getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({ja:'新しい本文',en:'New text'})}]}]})};}}
   };
   vm.createContext(context);
-  for(const file of ['notes_registration.js','notes_example_provenance.js','direct_maintenance_notes.js']) vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),context);
+  for(const file of ['maintenance_text_style.js','notes_registration.js','notes_example_provenance.js','direct_maintenance_notes.js']) vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),context);
   return {context,rows,get calls(){return calls;},get writes(){return writes;},get released(){return released;},set fail(v){fail=v;}};
 }
 let f=fixture();
@@ -86,6 +86,6 @@ f=fixture();{
  assert.equal(f.writes,0);
  const manual=draft.ja+'\n【参考資料】\nhttps://imslp.eu/files/verified.pdf#page=4';
  f.context.directMaintenanceNotesSave('Teller',{ja:manual,en:draft.en});
- assert.equal(f.rows[2][3],manual);
+ assert.equal(f.rows[2][3],manual.replace('\n【参考資料】','\n\n【参考資料】'));
  assert.equal(f.writes,1);
 }

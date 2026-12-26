@@ -53,6 +53,8 @@ assert.match(source,/NOTES_SPECIALIST_PROJECT_ = 'proj_V9MgFujKOJm6Z8Shly3xx1xp'
 vm.runInContext(withTarget('',''),unconfigured);
 assert.equal(unconfigured.notesSpecialistKey_(),'');
 vm.runInContext(withTarget('agent_test','proj_test'),ctx);
+assert.equal(ctx.notesSpecialistSelection_('【Usage notes】\nCurrent notes.\n\n【References】\nSource','en').text,'Current notes.');
+assert.equal(ctx.notesSpecialistSelection_('【Usage notes】\nOne\n【Notes】\nTwo','en'),null);
 const current={ja:first,en:english};
 const tryJa=(override=ref,base=current)=>ctx.directMaintenanceSpecialistSupplement(override,'ja',base,'語形のみ補足．');
 assert.equal(ctx.notesSpecialistKey_(),'');

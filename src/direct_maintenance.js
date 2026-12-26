@@ -56,7 +56,7 @@ function directMaintenanceAliasPreview(term,headword,category) {
   const source=maintenanceNotesSource_(s.book,term,'alias'), before=String(target.values.source||'');
   const markers=source.source.match(/\[[^\]\r\n]+\]/g)||[], present=before.match(/\[[^\]\r\n]+\]/g)||[];
   const missing=markers.filter(m=>!present.includes(m));
-  const p={term,headword:target.values.de,category,mappingCategory:categories[category],existing:existing.map(r=>r.map(String)),sourceBefore:before,sourceAfter:before+(missing.length?(before?', ':'')+missing.join(', '):''),missing,proof:source.proof};
+  const p={term,headword:target.values.de,category,mappingCategory:categories[category],existing:existing.map(r=>r.map(String)),sourceBefore:before,sourceAfter:missing.length?maintenanceNotesTags_(before+(before?', ':'')+missing.join(', ')):before,missing,proof:source.proof};
   p.signature=rowCompletionHash_(p);
   return p;
 }
@@ -109,7 +109,11 @@ function directMaintenanceEdit(term,signature,fields) {
     const layout=namedSheetColumns_(s.notesSheet,['ja','en']);
     const cells=layout.positions.map(c=>s.notesSheet.getRange(entry.row,c+1));
     if(cells.some(c=>c.getFormula()||!c.canEdit()||c.isPartOfMerge()))throw new Error('編集先が数式・保護・結合されています．本文は変更していません．');
-    const provenance = notesExamplePrepare_(s.book, fields, entry);
+    const normalized = {};
+    ['ja','en'].forEach(function (field) {
+      normalized[field] = entry[field] === fields[field] ? entry[field] : maintenanceNotesLayout_(fields[field], field);
+    });
+    const provenance = notesExamplePrepare_(s.book, normalized, entry);
     const output = {};
     ['ja','en'].forEach(function (field) {
       output[field] = provenance[field].text;

@@ -123,7 +123,7 @@ test('existing Japanese is context for English and stays verbatim',()=>{
   let job=h.generate(h.preview());assert.deepEqual(Array.from(job.rows[0].targets),['en']);job=h.apply(job);
   assert.equal(h.value('ja'),'【一般的な意味】\n既存本文 https://example.invalid/ref#page=3');assert(h.value('en').includes('既存本文'));assert.equal(h.writes.length,1);
 });
-test('Notes existing Japanese: identical unwrapped title lines are restored before preview and apply',()=>{
+test('Notes existing Japanese: match protected work titles and keep English citation layout on preview and apply',()=>{
   const h=harness('Notes');
   h.put('de','Notfall');h.put('source','[GM], [RS: Oper]');
   h.put('ja',"【英】emergency, necessity／【伊】emergenza, necessità\n\n【一般的な意味】\n① 緊急事態，非常時．\n② 差し迫った必要，止むを得ない事情．\n③ （im Notfall で）必要な場合に，やむを得ないときに．\n\n【音楽用語としての訳例】\n[GM]\nKann im Notfalle von einem Piston in B übernommen werden.\nやむを得ない場合には，B管のコルネットで奏してよい\n《Symphonie Nr. 3》\n\n[RS: Oper]\nim Notfalle ist diese Stelle vom hohen Tenor: Tulbeck zu übernehmen, aber nicht zu punktieren!\n万一の場合，この箇所はハイテノールの Tulbeck が歌うこと．ただし歌手の声域に合わせて個々の音高を変えてはならない！\n《Feuersnot》 Op. 50 / TrV 203\n（注：城代Schweikerの歌唱箇所を，必要時にTulbeckが引き受ける脚注．）");
@@ -131,11 +131,11 @@ test('Notes existing Japanese: identical unwrapped title lines are restored befo
   h.mutateDraft=d=>{d.en=draft;};
   let j=h.generate(h.preview());
   assert.equal(j.rows[0].status,'draft');
-  assert(j.rows[0].draft.en.includes('《Symphonie Nr. 3》'));
-  assert(j.rows[0].draft.en.includes('《Feuersnot》 Op. 50 / TrV 203'));
-  j=h.c.rowCompletionApply(j.id,2,{en:draft}).job;
+  assert(j.rows[0].draft.en.includes('\nSymphonie Nr. 3\n'));
+  assert(j.rows[0].draft.en.includes('\nFeuersnot, Op. 50 / TrV 203\n'));
+  j=h.c.rowCompletionApply(j.id,2,{en:j.rows[0].draft.en}).job;
   assert.equal(j.rows[0].status,'applied');
-  assert(h.value('en').includes('《Feuersnot》 Op. 50 / TrV 203'));
+  assert(h.value('en').includes('\nFeuersnot, Op. 50 / TrV 203\n'));
   assert.equal(h.fetches,1);
 });
 test('actual reference changes remain blocked with the missing and changed references named',()=>{
@@ -616,18 +616,18 @@ test('Notes heading alone with blank source proposes corpus-evidenced source alo
  const h=notesWithPublishedUsages('');
  let job=h.preview();assert.equal(job.rows[0].status,'pending');
  assert.deepEqual(Array.from(job.rows[0].targets),['ja','en','source']);
- assert.equal(job.rows[0].draft.source,'[RS: Oper], [RW: Oper], [GM]');
+ assert.equal(job.rows[0].draft.source,'[GM], [RW: Oper], [RS: Oper]');
  assert.equal(job.rows[0].sourceCandidate.proof.length,3);
  assert.equal(h.fetches,0);assert.equal(h.writes.length,0);
  job=h.generate(job);assert.equal(h.fetches,1);assert.equal(h.writes.length,0);
  const input=JSON.parse(h.lastRequest.input);
  assert.deepEqual(Array.from(input.requested_fields),['ja','en']);
  assert.equal(h.lastRequest.text.format.schema.properties.source,undefined);
- assert.equal(input.domain_context.source,'[RS: Oper], [RW: Oper], [GM]');
+ assert.equal(input.domain_context.source,'[GM], [RW: Oper], [RS: Oper]');
  assert.equal(input.domain_context.usage_examples.length,6);
  assert.equal(h.value('source'),'');
  job=h.apply(job);assert.equal(job.rows[0].status,'applied');
- assert.equal(h.value('source'),'[RS: Oper], [RW: Oper], [GM]');
+ assert.equal(h.value('source'),'[GM], [RW: Oper], [RS: Oper]');
  assert.equal(h.value('ja_old'),'保存した旧訳');
  assert(h.writes.every(w=>['ja','en','source'].includes(w.column)));
 

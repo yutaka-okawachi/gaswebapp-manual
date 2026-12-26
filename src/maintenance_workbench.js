@@ -58,7 +58,7 @@ function maintenanceNotesSource_(book, term, purpose, includeDecisionEvidence) {
   const unique = Array.from(new Set(forms.map(function (form) { return form.normalize('NFC'); })));
   if (purpose !== 'alias' && new Set(unique.map(function (form) { return form.toLowerCase(); })).size > 1) throw rowCompletionError_('原綴りが複数あります．Notesは追加せず，語形対応で確認してください．');
   const headword = purpose === 'alias' ? preferred : unique.find(function (form) { return form === preferred; }) || unique[0];
-  const result = { de: headword, source: markers.join(', '), proof: proof };
+  const result = { de: headword, source: maintenanceNotesTags_(markers.join(', ')), proof: proof };
   if (includeDecisionEvidence) {
     const groups = Array.from(decisionEvidence.values()), quotes = [];
     for (let i = 0; i < 4; i++) for (const group of groups) if (group[i] && quotes.length < 7) quotes.push(group[i]);

@@ -252,7 +252,7 @@ function rowCompletionValidateText_(row, field, text) {
   }
   const validators = { GM: rowCompletionValidateGm_, RW: rowCompletionValidateRw_, RS: rowCompletionValidateRs_, Notes: rowCompletionValidateNotes_ };
   validators[row.tab](row, field, text);
-  return text;
+  return row.tab === 'Notes' ? maintenanceNotesLayout_(text, field) : text;
 }
 function rowCompletionGm_(book, row) {
   const context = rowCompletionStyleContext_(book, 'GM', row);

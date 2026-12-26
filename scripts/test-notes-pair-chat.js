@@ -20,7 +20,7 @@ const ctx={
   notesExampleRich_:p=>rich(p.text)
 };
 vm.createContext(ctx);
-for(const f of ['src/direct_maintenance_notes.js','src/notes_pair_chat.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+for(const f of ['src/maintenance_text_style.js','src/direct_maintenance_notes.js','src/notes_pair_chat.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const discuss=ctx.directMaintenanceNotesPairChat(ref,'ja',stored,'【補足】って要らないのでは？',[]);
 assert.equal(discuss.drafts,null);assert.match(discuss.reply,/見出し/);assert.equal(writes,0);
 assert.equal(calls[0].store,false);

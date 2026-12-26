@@ -14,7 +14,7 @@ function sourceScanFixture(term,byTab){
  }
  const book={getSheetByName:name=>h.relatedSheets[name]};
  h.c=vm.createContext({console,SpreadsheetApp:{getActiveSpreadsheet:()=>book},rowCompletionError_:message=>new Error(message),rowCompletionHash_:value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')});
- for(const name of ['sheet_column_layout.js','dictionary_candidate_workflow.js','maintenance_workbench.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),h.c,{filename:name});
+ for(const name of ['maintenance_text_style.js','sheet_column_layout.js','dictionary_candidate_workflow.js','maintenance_workbench.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),h.c,{filename:name});
  h.source=()=>h.c.maintenanceNotesSource_(book,term);return h;
 }
 test('Aufzug base forms remain discoverable after genitives in any corpus and row order',()=>{
@@ -29,7 +29,7 @@ test('Aufzug base forms remain discoverable after genitives in any corpus and ro
 });
 test('source evidence prefers each available base row and keeps evidenced inflected-only corpora',()=>{
  const h=sourceScanFixture('Aufzug',{RS:['Aufzuges','Der Aufzug.'],RW:['Aufzugs'],GM:['Aufzuges','Aufzug.']}),p=h.source();
- assert.equal(p.source,'[RS: Oper], [RW: Oper], [GM]');assert.equal(p.de,'Aufzug');
+ assert.equal(p.source,'[GM], [RW: Oper], [RS: Oper]');assert.equal(p.de,'Aufzug');
  assert.deepEqual([...p.proof].map(r=>[r.tab,r.number]),[['RS',3],['RW',2],['GM',3]]);
  h.c.maintenanceNotesVerifySource_(h.c.SpreadsheetApp.getActiveSpreadsheet(),p);assert.equal(h.fetches,0);assert.equal(h.writes.length,0);
 });

@@ -1,11 +1,108 @@
 /** Current adopted ja/en style only. Never learn from ja_old or review-workspace columns. */
-const MAINTENANCE_STYLE_VERSION = '2026-11-06';
+const MAINTENANCE_STYLE_VERSION = '2026-12-26';
 const MAINTENANCE_STYLE_EXAMPLE_TERMS = Object.freeze({
   GM: ['(Anm. f. d. Dirig. ) : Alle Betonungen consequent durchführen', '＋ Zeichen für einzelne gestopfte Töne'],
   RW: ['Farzana und Zemina treten hervor.', 'Die Feen und Geister versammeln sich um beide.'],
   RS: ['drohend', 'gut ausgehalten'],
   Notes: ['Bogen', 'allgemein', 'atmen', 'abwärts', 'AV']
 });
+/** Notes typography. Keep link destinations opaque, including balanced parentheses. */
+function maintenanceNotesReferenceLine_(line, language, inReferences) {
+  const ja = language === 'ja', targets = [];
+  if (!line.includes('](http') || /[\uE000\uE001]|<[^>]*>|\[\[/.test(line)) return line;
+  let start = 0, masked = '';
+  for (const m of line.matchAll(/\]\(https?:\/\//g)) {
+    let depth = 1, end = m.index + 2;
+    while (depth && end < line.length) {
+      const ch = line[end++];
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+    }
+    if (depth || m.index < start) return line;
+    masked += line.slice(start, m.index + 1) + '\uE000' + targets.length + '\uE001';
+    targets.push(line.slice(m.index + 1, end));
+    start = end;
+  }
+  masked += line.slice(start);
+  if (!targets.length || /https?:\/\//.test(masked)) return line;
+  const label = ja ? '参照譜：' : 'Reference score: ';
+  const score = ja ? /^(?:\[?（?)参照譜[：，]/ : /^(?:\[?\(?)Reference score[:,] /;
+  if (!score.test(masked) && (!inReferences || !/^(?:・|- )?\[/.test(masked))) return line;
+  if (inReferences) masked = masked.replace(/^(?:・|- )(?=\[)/, '');
+  if (score.test(masked)) {
+    masked = masked
+      .replace(ja ? /^\[（参照譜[：，]([^【\]]+)）\]/ : /^\[\(Reference score[:,] ([^\]]+)\)\]/, label + '[$1]')
+      .replace(ja ? /^\[参照譜：/ : /^\[Reference score: /, label + '[')
+      .replace(ja ? /^（参照譜[：，](.+?\uE001)）（/ : /^\(Reference score[:,] (.+?\uE001)\.?\) \(/, label + (ja ? '$1（' : '$1 ('))
+      .replace(ja ? /^（参照譜[：，](.+)）$/ : /^\(Reference score[:,] (.+)\)(\.?)$/, label + (ja ? '$1' : '$1$2'));
+    // Fold a simple page pair into the caption, leaving edition caveats outside.
+    masked = masked.replace(/印刷(\d+–\d+)頁／PDF通算(\d+–\d+)頁/g, '印刷 pp. $1／pdf通算 pp. $2');
+    const pages = ja ? /\](\uE000\d+\uE001) *（((?:[^（）\uE000]{1,45}，)?(?:印刷 pp?\. [\d–*]+|冒頭頁に印刷番号なし)／(?:pdf|PDF)通算 pp?\. [\d–]+)(?:．([^）]*))?）(?=．|$)/ :
+      /\](\uE000\d+\uE001) \(((?:[^()\uE000]{1,60}[;,] )?(?:printed pp?\. [\d–*]+|unnumbered opening page|opening page unnumbered) \/ PDF pp?\. [\d–]+)(?:[;.] (.*))?\)(\.?)(?= |$)/;
+    masked = masked.replace(pages, function (_, url, pair, detail, stop) {
+      return (ja ? '：' : ': ') + pair + ']' + url + (!detail ? '' : ja ? '（' + detail + '）' : ' (' + detail + ')') + (ja ? '' : stop || '');
+    });
+  } else if (/^\[[^\]]+\]\uE000\d+\uE001(?: *(?:／|\/|；|;) *\[[^\]]+\]\uE000\d+\uE001)+$/.test(masked)) {
+    masked = masked.replace(/\uE001 *(?:／|\/|；|;) *(?=\[)/g, '\uE001\n');
+  }
+  masked = masked.replace(/\[(Duden|Treccani|PONS|DWDS|Cambridge|Langenscheidt)：/g, '[$1: ')
+    .replace(/\b(pp?\.)(?=\d)/g, '$1 ').replace(/PDF通算/g, 'pdf通算');
+  return masked.replace(/\uE000(\d+)\uE001/g, function (_, i) { return targets[Number(i)]; });
+}
+
+function maintenanceNotesLayout_(text, language) {
+  const headings = /^【(?:一般的な意味|General meanings|音楽用語としての訳例|Examples in musical contexts|音楽用語としての意味|Musical meanings?|補足|Usage notes|参考資料|References|語義の参考資料|Lexical reference)】$/;
+  const tags = /^\[(?:GM|RW: Oper|RS: Oper)\]$/;
+  const music = /^【(?:音楽用語としての訳例|Examples in musical contexts)】$/;
+  const lines = text.split('\n'), quoted = [], output = [];
+  maintenanceStyleLayoutLines_(text, quoted);
+  let section = '', previous = '', gap = 0, fence = '';
+  lines.forEach(function (raw, index) {
+    let line = raw.replace(/\r$/, '');
+    const marker = line.trim().match(/^(`{3,}|~{3,})/);
+    const literal = Boolean(quoted[index] || marker || fence);
+    if (marker && !quoted[index]) {
+      if (!fence) fence = marker[1];
+      else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && line.trim() === marker[1]) fence = '';
+    }
+    if (!line.trim() && !literal) { gap++; return; }
+    if (!literal) {
+      if (/^【[^】]+】$/.test(line)) section = line;
+      if (language === 'en' && music.test(section) && /^《[^《》]+》(?: (?:Op\. |WWV |TrV )[^《》]*)?$/.test(line) &&
+          /^English: /.test(previous)) line = line.replace(/^《([^》]+)》(?: (.+))?$/, function (_, title, number) { return title + (number ? ', ' + number : ''); });
+      const refs = /^【(?:参考資料|References|語義の参考資料|Lexical reference)】$/.test(section);
+      if (!music.test(section) || /^(?:\[?[（(]?)(?:参照譜|Reference score)/.test(line)) {
+        line = maintenanceNotesReferenceLine_(line, language, refs);
+      }
+      if (/^【(?:一般的な意味|General meanings)】$/.test(section)) line = line.replace(/^([①-⑳])(?=\S)/, '$1 ');
+      if (headings.test(line) && !/^⟦N\d+⟧$/.test(previous)) gap = 1;
+      else if (headings.test(previous) || tags.test(previous)) gap = 0;
+      else if (music.test(section) && (tags.test(line) || (/^German: /.test(line) && !/^Example of the related word /.test(previous)))) gap = 1;
+      else if (language === 'ja' && music.test(section) && /^《[^《》]+》(?: (?:Op\. |WWV |TrV ).*)?$/.test(previous) &&
+               /^[A-Za-zÄÖÜäöüß]/.test(line) && !line.includes('](')) gap = 1;
+      else if (/^(?:参照譜：|Reference score: )/.test(line)) {
+        if (/^（参照譜で|^\(.*?(?:location|verified|checked|examples).*?reference score/i.test(previous)) gap = 0;
+        else if (previous.includes('](') && !previous.includes('#page=')) gap = 1;
+      }
+    }
+    if (output.length && gap) output.push('');
+    output.push(line);
+    previous = line.split('\n').pop();
+    gap = 0;
+  });
+  const result = output.join('\n');
+  if ((/^[=+@]/.test(result) && !/^[=+@]/.test(text)) || (result.length > 6000 && result !== text) || (!result && text.trim())) throw Error('整形後のNotes本文を確認してください．');
+  return result;
+}
+
+function maintenanceNotesTags_(value) {
+  if (!/^\[[^\]\n]+\](?:, +\[[^\]\n]+\])*$/.test(value)) return value;
+  const order = ['[GM]', '[RW: Oper]', '[RS: Oper]'];
+  const tags = Array.from(new Set(value.split(/, +/)));
+  const primary = order.filter(function (tag) { return tags.includes(tag); });
+  return tags.map(function (tag) { return order.includes(tag) ? primary.shift() : tag; }).join(', ');
+}
+
 function maintenanceStyleCatalogue_(headword) { return /^(?:AV|TrV)$/i.test(String(headword).trim()); }
 function maintenanceStyleProfile_(tab, values) {
   if (tab !== 'Notes') return 'contextual_translation';
@@ -119,6 +216,9 @@ function maintenanceStyleRules_(tab, profile) {
   ];
   if (tab === 'Notes') return common.concat([
     'Notesは辞書本文または項目固有の注記．短訳用の汎用テンプレートでは処理しない．現在のprofile=' + profile + 'に従う．',
+    '同義の対応語は半角コンマと空白で列挙し，語義によって英伊の組が異なれば各組を別行に置く．用法の限定や品詞は本文に残す．作品番号は Op. 60，WWV 86B の形にする．原資料の表記は保持する．',
+    'Notesは対応語・語形，一般義，音楽用例，補足，参考資料の順で必要な節だけを使う．節の前と別用例の間は空行1行，見出し直後と同一用例内は空行なし．丸数字の直後に半角空白を置く．日本語の一般義の末尾は「．」．',
+    '補足見出しは【補足】／【Usage notes】．既存資料は独立した文献ごとに1行．参照譜：または Reference score: はリンクの外，確認位置の直後は空行なし．新しい資料やURLは作らない．',
     '日本語の外国語列挙は【英】…／【伊】…から開始し，「対応する表現：」を付けない．列挙の区切りはASCII comma+space ", "．',
     '英語本文に英語対応の列挙は不要．根拠のある既存または新規提案のイタリア語対応はItalian:ブロックを先頭に置く．Corresponding expressions:は不要．',
     '複数行・複数義に分かれた既存のイタリア語対応はknown_equivalents.groupsを見てすべて保持する．英語本文は先頭をItalian:だけの独立行とし，次の1行にイタリア語候補だけをASCII comma+spaceで列挙する．対応語の後にダッシュと英語の意味を付けない．一般的な意味・文法説明・固有注記・原文使用例と英訳は本文の該当箇所に保持し，形式のために追加や削除をしない．',
