@@ -74,7 +74,7 @@ function directMaintenanceAliasSave(term,headword,category,signature) {
     SpreadsheetApp.flush();
     const saved=directMaintenanceRead_(p.term).mappings.some(r=>normalizeObservedTerm(r[0])===normalizeObservedTerm(p.headword)&&normalizeObservedTerm(r[1])===normalizeObservedTerm(p.term));
     if(!saved) throw new Error('書込み結果を確認できません．「調べる」で登録済みか確認してください．');
-    return {saved:true,term:p.term,headword:p.headword,message:p.term+' → '+p.headword+' を登録しました．公開反映はsync-dataで行います．'};
+    return {saved:true,term:p.term,headword:p.headword,message:p.term+' → '+p.headword+' を登録しました．まだ公開していません．'};
   });
 }
 function directMaintenanceSelectedEntry() {

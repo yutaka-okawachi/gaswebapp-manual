@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<style>
+  body { font: 15px/1.7 sans-serif; color: #193845; padding: 8px 16px }
+  button { border: 1px solid #286464; border-radius: 6px; background: white; color: #194848; padding: 10px 16px; cursor: pointer }
+  #publish { color: white; background: #175d56 }
+  #status { white-space: pre-line }
+  #warning { color: #88401b }
+</style>
+<p id="status" role="status"></p>
+<p id="warning"><?= notice ?></p>
+<button id="publish" hidden>日英の辞書を公開</button>
+<button id="close">閉じる</button>
+<script>
+  const ticket = '<?= ticket ?>';
+  const publish = document.getElementById('publish'), closeButton = document.getElementById('close');
+  const statusLine = document.getElementById('status');
+  let sent = false, polls = 0;
+  const failed = () => { statusLine.textContent = '結果未確認です。再送せず「同期結果を確認」を開いてください。'; };
+  function poll() {
+    google.script.run.withFailureHandler(failed).withSuccessHandler(result => {
+      statusLine.textContent = result.message;
+      if (result.waiting && ++polls < 24) setTimeout(poll, polls < 4 ? 5000 : 20000);
+    }).cloudDictionaryStatus();
+  }
+  closeButton.onclick = () => {
+    if (ticket && !sent) {
+      sent = true;
+      publish.disabled = true;
+      google.script.run.withSuccessHandler(() => google.script.host.close())
+        .withFailureHandler(failed).submitCloudDictionary(ticket, false);
+    } else google.script.host.close();
+  };
+  if (ticket) {
+    statusLine.textContent = '取得時点で公開対象となっている日英の辞書全体を更新します。編集した行以外の変更も含みます。確認の有効時間は3分です。';
+    publish.hidden = false;
+    publish.onclick = () => {
+      if (sent) return;
+      sent = true;
+      publish.disabled = true;
+      statusLine.textContent = '送信中です。';
+      google.script.run.withFailureHandler(failed).withSuccessHandler(message => {
+        statusLine.textContent = message;
+        setTimeout(poll, 4000);
+      }).submitCloudDictionary(ticket, true);
+    };
+  } else poll();
+</script>
+</html>

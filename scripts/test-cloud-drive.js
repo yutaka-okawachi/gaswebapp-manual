@@ -1,0 +1,77 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { storage, renew } = require('./cloud/drive');
+const folder = 'test-folder', inbox = 'test-inbox', ledger = 'test-ledger', file = 'test-input';
+const owner = 'fixture';
+function service() {
+    const f = { bytes: Buffer.alloc(0), version: 1, data: '{}', puts: 0, writes: 0,
+        url: 'https://www.googleapis.com/upload/drive/v3/files?upload_id=fixture' };
+    f.io = storage({ folder, inbox, ledger, owner }, () => ({ access_token: 'fixture' }), async (url, opts) => {
+        assert.equal(opts.redirect, 'manual');
+        if (opts.method === 'POST') return new Response(null, { headers: { location: f.url } });
+        if (opts.method === 'PUT') {
+            f.puts++;
+            if (f.puts === 1) {
+                f.bytes = opts.body;
+                throw Error('connection lost after first chunk');
+            }
+            if (f.puts === 2) {
+                assert.equal(opts.body.length, 0);
+                return new Response(null, { status: 308, headers: { range: 'bytes=0-' + (f.bytes.length - 1) } });
+            }
+            f.bytes = Buffer.concat([f.bytes, opts.body]);
+            if (f.damage) f.bytes[0] ^= 1;
+            return Response.json({ id: file });
+        }
+        const target = new URL(url), id = target.pathname.split('/').at(-1);
+        if (opts.method === 'PATCH') {
+            assert.equal(id, ledger);
+            f.writes++;
+            f.version++;
+            f.data = opts.body;
+            return Response.json({});
+        }
+        const bytes = id === file ? f.bytes : Buffer.from(f.data);
+        if (target.searchParams.has('alt')) return new Response(bytes);
+        return Response.json({ id, shared: id === f.shared, ownedByMe: true, trashed: false,
+            owners: [{ emailAddress: owner }], version: String(f.version), size: bytes.length, parents: [folder],
+            mimeType: id === folder ? 'application/vnd.google-apps.folder' : 'application/json' });
+    }, async () => {});
+    return f;
+}
+test('resume interrupted upload with range check, then read back', async () => {
+    const f = service(), bytes = Buffer.alloc(5500000, 42);
+    assert.equal(await f.io.store(bytes), file);
+    assert.deepEqual(await f.io.load(file), bytes);
+    assert.equal(f.puts, 3);
+});
+test('tamper, shared parent and redirect are rejected', async () => {
+    const f = service();
+    f.damage = true;
+    await assert.rejects(f.io.store(Buffer.alloc(5000000)));
+    f.shared = folder;
+    await assert.rejects(f.io.read());
+    f.shared = file;
+    await assert.rejects(f.io.load(file));
+    f.url = 'https://example.invalid/upload/drive/v3/files?upload_id=test';
+    await assert.rejects(f.io.store(Buffer.alloc(10)));
+    assert.equal(f.puts, 3);
+});
+test('only the observed ledger generation can advance', async () => {
+    const f = service();
+    await f.io.read();
+    f.version++;
+    await assert.rejects(f.io.write({ step: 1 }));
+    assert.equal(f.writes, 0);
+    await f.io.read();
+    await f.io.write({ step: 2 });
+    assert.deepEqual(await f.io.read(), { step: 2 });
+});
+test('refuse broader Drive scope', async () => {
+    const auth = JSON.stringify({client_id: 'test', client_secret: 'test', refresh_token: 'test'});
+    const reply = scope => async () => Response.json({ scope: 'https://www.googleapis.com/auth/' + scope,
+        token_type: 'Bearer', expires_in: 3600, access_token: 'test' });
+    await assert.rejects(renew(auth, 'store', reply('drive')));
+    assert.equal((await renew(auth, 'store', reply('drive.file'))).access_token, 'test');
+});

@@ -79,6 +79,17 @@
     let state = null, busy = false, needsRefresh = false;
     const edits = Object.create(null), $ = id => document.getElementById(id);
     function message(text, error = false) { $('message').textContent = text; $('message').dataset.error = String(error); }
+    function offerPublish(text) {
+      message(text + 'まだ公開していません．');
+      const button = document.createElement('button');
+      button.textContent = 'サイトに反映する';
+      button.type = 'button';
+      button.onclick = () => {
+        if (notesDirty()) return message('未保存の編集があります．先に保存してください．', true);
+        notesRequest('showCloudPublish', [], () => message('公開の確認画面または同期方法をご確認ください．'));
+      };
+      $('message').appendChild(button);
+    }
     function lock(value) {
       busy = value;
       document.querySelectorAll('button,textarea,input,select').forEach(element => { element.disabled = value; });
@@ -312,7 +323,7 @@
         notesRequest('rowCompletionCorpusSave', [editorRef(), $('notesEn').value], result => {
           if (!result || result.status !== 'saved' || !result.entry) { message('保存結果を確認できませんでした．', true); return; }
           clearNotesProposal(); showEditor(result.entry);
-          message('英訳だけを保存しました．公開反映はsync-dataで行います．');
+          offerPublish('英訳だけを保存しました．');
         });
         return;
       }
@@ -334,7 +345,7 @@
             return;
           }
           showEditor(entry);
-          message((paired ? '日英の変更を一緒に' : '変更をNotesに') + '保存しました．公開反映はsync-dataで行います．');
+          offerPublish((paired ? '日英の変更を一緒に' : '変更をNotesに') + '保存しました．');
         });
       });
     });

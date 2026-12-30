@@ -1,10 +1,18 @@
 name: Validate site and sync
+run-name: ${{ inputs.cloud_request && format('DataOnly {0}', inputs.cloud_request) || github.event.head_commit.message || github.event.pull_request.title || 'Validate site and sync' }}
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      cloud_request:
+        type: string
+        required: false
+      expected_sha:
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -29,7 +37,13 @@ jobs:
 
   package-pages:
     name: Package verified Pages
-    if: vars.VERIFIED_PAGES == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      vars.VERIFIED_PAGES == 'true' && github.ref == 'refs/heads/main' &&
+      ((vars.CLOUD_DATA_ONLY != 'enabled' && !inputs.cloud_request && !inputs.expected_sha &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+       (vars.CLOUD_DATA_ONLY == 'enabled' && github.event_name == 'workflow_dispatch' &&
+        github.actor == 'github-actions[bot]' && github.triggering_actor == 'github-actions[bot]' &&
+        github.run_attempt == 1 && inputs.cloud_request != '' && inputs.expected_sha == github.sha))
     needs: test
     runs-on: ubuntu-latest
     permissions:

@@ -1,6 +1,6 @@
 /**
  * GAS 側の初期設定とスプレッドシート用メニュー。
- * GitHub 認証は PC 側だけで管理し、GAS のプロパティには保存しない。
+ * PC 同期が既定。クラウド運用時だけ、所有者のユーザープロパティで起動用の認証を管理。
  */
 
 /**
@@ -26,6 +26,10 @@ function setupSpreadsheetId() {
  */
 function showSyncInstructions() {
   const ui = SpreadsheetApp.getUi();
+  if (cloudEnabled_()) {
+    ui.alert('データ同期', '「サイトに反映する」で日英の公開対象を一括更新します。保存だけでは公開されません。PCの同期は併用しないでください。', ui.ButtonSet.OK);
+    return;
+  }
   ui.alert(
     'データ同期',
     'GitHubへの公開はPCで 02_RUN_SYNC.bat を実行してください。\n' +
@@ -48,6 +52,8 @@ function onOpen() {
     .addItem('使い方', 'showMaintenanceFunctionRoles')
     .addToUi();
   ui.createMenu('🔧 データ同期')
+    .addItem('サイトに反映する', 'showCloudPublish')
+    .addItem('同期結果を確認', 'showCloudStatus')
     .addItem('同期方法を確認', 'showSyncInstructions')
     .addItem('このシートをデータ元に設定', 'setupSpreadsheetId')
     .addToUi();

@@ -62,12 +62,13 @@ async function forEachLimited(entries, limit, check) {
     await Promise.all(Array.from({ length: Math.min(limit, entries.length) }, worker));
     if (failed) throw failure;
 }
-async function verifyPages(slug, sha, credential, baseUrl, manifest) {
+async function verifyPages(slug, sha, credential, baseUrl, manifest, expectedRun) {
     const deadline = Date.now() + 10 * 60 * 1000;
     let last = '';
     while (Date.now() < deadline) {
         const runs = await api(slug, `/actions/runs?head_sha=${sha}&per_page=100`, credential);
-        const list = runs.workflow_runs || [];
+        const list = (runs.workflow_runs || []).filter(r => !expectedRun ||
+            (r.id === expectedRun && r.head_branch === 'main' && r.event === 'workflow_dispatch'));
         const validation = validationState(list, sha);
         if (validation === 'failure') throw new Error('最終コミットの GitHub Actions（Validate site and sync）が成功していません。');
         let status;
@@ -76,7 +77,7 @@ async function verifyPages(slug, sha, credential, baseUrl, manifest) {
             const { jobs } = await api(slug, `/actions/runs/${verified.id}/jobs?per_page=100`, credential);
             status = customDeploymentState(jobs || [], sha);
         }
-        if (!status) {
+        if (!status && !expectedRun) {
             let builds = [];
             if (!list.some(run => /pages/i.test(`${run.name} ${run.path}`))) {
                 try { builds = await api(slug, '/pages/builds?per_page=20', credential); } catch (_) { /* No legacy builds. */ }

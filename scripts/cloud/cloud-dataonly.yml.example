@@ -1,0 +1,52 @@
+# Inactive template. Enable only after the production environment has been independently verified.
+name: Sheet DataOnly
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: site-sync-production
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: >-
+      github.repository == 'yutaka-okawachi/gaswebapp-manual' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.actor &&
+      vars.CLOUD_DATA_ONLY == 'enabled' && vars.VERIFIED_PAGES == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: cloud-dataonly
+    permissions:
+      contents: write
+      actions: write
+      pages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check a private request and resume its own release
+        run: node scripts/cloud/runner.js
+        env:
+          REQUEST_ID: ${{ inputs.request }}
+          CLOUD_ENABLED: ${{ vars.CLOUD_DATA_ONLY }}
+          VERIFIED_PAGES: ${{ vars.VERIFIED_PAGES }}
+          GH_TOKEN: ${{ github.token }}
+          PARENT_SHEET: ${{ secrets.PARENT_SHEET }}
+          FIXED_ENDPOINT: ${{ secrets.FIXED_ENDPOINT }}
+          EXPORT_SECRET: ${{ secrets.EXPORT_SECRET }}
+          API_CHECK: ${{ secrets.API_CHECK }}
+          SCRIPT_PROJECT: ${{ secrets.SCRIPT_PROJECT }}
+          GAS_AUTH: ${{ secrets.GAS_AUTH }}
+          DRIVE_AUTH: ${{ secrets.DRIVE_AUTH }}
+          STORE_OWNER: ${{ secrets.STORE_OWNER }}
+          STORE_FOLDER: ${{ secrets.STORE_FOLDER }}
+          STORE_INBOX: ${{ secrets.STORE_INBOX }}
+          STORE_LEDGER: ${{ secrets.STORE_LEDGER }}

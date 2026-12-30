@@ -264,6 +264,11 @@ function handleRequest(params) {
     
     let result;
     if (action === "exportSnapshot") {
+      if (params.expectedSheet !== undefined && (!cloudEnabled_() || !params.expectedSheet ||
+          params.expectedSheet !== SPREADSHEET_ID ||
+          params.expectedSheet !== PropertiesService.getScriptProperties().getProperty('CLOUD_SHEET'))) {
+        throw new Error('Sheet mismatch');
+      }
       if (!/^[a-f0-9-]{36}$/.test(String(params.requestId || ''))) throw new Error('Invalid requestId');
       result = Object.assign({ status: 'success' }, exportAllDataToJson({ requestId: params.requestId, includeEnglish: params.includeEnglish === true }));
     } else if (action === 'syncInfo') {
