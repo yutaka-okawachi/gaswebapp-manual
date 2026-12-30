@@ -5,13 +5,14 @@ const { storage, renew } = require('./cloud/drive');
 const folder = 'test-folder', inbox = 'test-inbox', ledger = 'test-ledger', file = 'test-input';
 const owner = 'fixture';
 function service() {
-    const f = { bytes: Buffer.alloc(0), version: 1, data: '{}', puts: 0, writes: 0,
+    const f = { bytes: Buffer.alloc(0), version: 1, data: '{}', puts: 0, writes: 0, lag: 0,
         url: 'https://www.googleapis.com/upload/drive/v3/files?upload_id=fixture' };
     f.io = storage({ folder, inbox, ledger, owner }, () => ({ access_token: 'fixture' }), async (url, opts) => {
         assert.equal(opts.redirect, 'manual');
         if (opts.method === 'POST') return new Response(null, { headers: { location: f.url } });
         if (opts.method === 'PUT') {
             f.puts++;
+            if (f.denied) return new Response(null, { status: 403 });
             if (f.puts === 1) {
                 f.bytes = opts.body;
                 throw Error('connection lost after first chunk');
@@ -28,14 +29,24 @@ function service() {
         if (opts.method === 'PATCH') {
             assert.equal(id, ledger);
             f.writes++;
+            if (f.denied) return new Response(null, { status: 403 });
+            if (f.before) throw Error('disconnected before update');
             f.version++;
-            f.data = opts.body;
+            f.data = f.corrupt ? '{"other":1}' : opts.body;
+            if (f.shareAfter) f.shared = folder;
+            if (f.lost) throw Error('disconnected after update');
+            if (f.serverError) return new Response(null, { status: 503 });
             return Response.json({});
+        }
+        if (id === ledger && f.writes && f.transient) {
+            f.transient = false;
+            throw Error('temporary read interruption');
         }
         const bytes = id === file ? f.bytes : Buffer.from(f.data);
         if (target.searchParams.has('alt')) return new Response(bytes);
         return Response.json({ id, shared: id === f.shared, ownedByMe: true, trashed: false,
-            owners: [{ emailAddress: owner }], version: String(f.version), size: bytes.length, parents: [folder],
+            owners: [{ emailAddress: owner }], version: String(id === ledger && f.writes && f.lag-- > 0
+                ? f.version - 1 : f.version), size: bytes.length, parents: [folder],
             mimeType: id === folder ? 'application/vnd.google-apps.folder' : 'application/json' });
     }, async () => {});
     return f;
@@ -74,4 +85,29 @@ test('refuse broader Drive scope', async () => {
         token_type: 'Bearer', expires_in: 3600, access_token: 'test' });
     await assert.rejects(renew(auth, 'store', reply('drive')));
     assert.equal((await renew(auth, 'store', reply('drive.file'))).access_token, 'test');
+});
+for (const scenario of [{ lost: true }, { serverError: true }, { transient: true }, { lag: 2 }]) {
+    test('confirm a committed ledger by GET only: ' + Object.keys(scenario)[0], async () => {
+        const f = Object.assign(service(), scenario);
+        await f.io.read();
+        await f.io.write({ generation: 2 });
+        await assert.rejects(f.io.write({ generation: 3 }));
+        assert.deepEqual(await f.io.read(), { generation: 2 });
+        assert.equal(f.writes, 1);
+    });
+}
+for (const scenario of [{ before: true }, { corrupt: true }, { shareAfter: true }, { denied: true }, { lag: 9 }]) {
+    test('stop when confirmation is unsafe: ' + Object.keys(scenario)[0], async () => {
+        const f = Object.assign(service(), scenario);
+        await f.io.read();
+        await assert.rejects(f.io.write({ generation: 2 }));
+        await assert.rejects(f.io.write({ generation: 2 }));
+        assert.equal(f.writes, 1);
+    });
+}
+test('permission denial does not probe the upload again', async () => {
+    const f = service();
+    f.denied = true;
+    await assert.rejects(f.io.store(Buffer.alloc(10)));
+    assert.equal(f.puts, 1);
 });

@@ -71,6 +71,35 @@ for (const step of ['store', 'build', 'review', 'push', 'dispatch', 'verify', 'a
         if (step === 'api') assert.equal(f.count('verify'), 1);
     });
 }
+for (const phase of ['accepted', 'stored', 'review', 'push', 'dispatch', 'dispatch-intent', 'verifying', 'api', 'complete']) {
+    for (const applied of [false, true]) {
+        test('ledger disconnect at ' + phase + (applied ? ' after persistence' : ' before persistence'), async () => {
+            const f = fixture(), write = f.io.write;
+            let uncertain = false;
+            f.io.write = s => {
+                const key = s.phase === 'dispatch' && s.intent ? 'dispatch-intent' : s.phase;
+                if (key !== phase) return write(s);
+                uncertain = true;
+                if (applied) write(s);
+                throw Error('lost response');
+            };
+            await assert.rejects(f.resume());
+            assert(uncertain);
+            assert.equal(f.calls.at(-1), 'write');
+            f.io.write = write;
+            if (applied && phase === 'dispatch-intent') {
+                await assert.rejects(f.resume());
+                assert.equal(f.count('dispatch'), 0);
+                assert.equal(f.ledger.phase, 'dispatch');
+            } else {
+                assert.equal(await f.resume(), 'complete');
+                assert.equal(f.count('dispatch'), 1);
+            }
+            assert.equal(f.count('push'), 1);
+            validate(f.ledger);
+        });
+    }
+}
 test('unknown dispatch never repeats a POST', async () => {
     const f = fixture();
     f.io.dispatch = () => { throw Error('timeout'); };

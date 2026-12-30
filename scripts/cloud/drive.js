@@ -5,6 +5,7 @@ const drive = 'https://www.googleapis.com/drive/v3/files/';
 const upload = 'https://www.googleapis.com/upload/drive/v3/files';
 const fields = '?fields=id,shared,ownedByMe,trashed,owners(emailAddress),size,parents,mimeType,version';
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{8,160}$/.test(id);
+class UncertainResponse extends Error {}
 const scopes = {
     store: ['drive.file'],
     gas: ['script.projects.readonly', 'script.deployments.readonly']
@@ -29,8 +30,12 @@ function storage(config, auth, send = fetch, pause = delay) {
     check([folder, inbox, ledger].every(validId) && new Set([folder, inbox, ledger]).size === 3 && owner);
     async function call(url, method = 'GET', body, headers = {}) {
         const token = await auth();
-        const r = await send(url, { method, body, signal: AbortSignal.timeout(90000), redirect: 'manual',
-            headers: { ...headers, Authorization: 'Bearer ' + token.access_token } });
+        let r;
+        try {
+            r = await send(url, { method, body, signal: AbortSignal.timeout(90000), redirect: 'manual',
+                headers: { ...headers, Authorization: 'Bearer ' + token.access_token } });
+        } catch (_) { throw new UncertainResponse('Drive response unavailable'); }
+        if (r.status === 408 || r.status >= 500) throw new UncertainResponse('Drive response uncertain');
         check(r.ok || (method === 'PUT' && r.status === 308));
         return r;
     }
@@ -70,8 +75,8 @@ function storage(config, auth, send = fetch, pause = delay) {
                 r = await call(url.href, 'PUT', probe ? Buffer.alloc(0) : bytes.subarray(pos, end),
                     { 'Content-Type': 'application/json', 'Content-Range': 'bytes ' +
                         (probe ? '*' : pos + '-' + (end - 1)) + '/' + bytes.length });
-            } catch (_) {
-                check(!probe);
+            } catch (err) {
+                check(err instanceof UncertainResponse && !probe);
                 await pause(1500);
                 probe = true;
                 continue;
@@ -93,9 +98,27 @@ function storage(config, auth, send = fetch, pause = delay) {
         throw Error('upload incomplete');
     }
     let revision;
+    async function confirmLedger(body, before) {
+        // GET only. Never replay the mutation. Stop immediately on sharing, permission or content drift.
+        for (const wait of [0, 1500, 4500]) {
+            if (wait) await pause(wait);
+            try {
+                const observed = await inspect(ledger);
+                if (observed.version === before) continue;
+                check(BigInt(observed.version) > BigInt(before));
+                check((await read(ledger)).toString() === body);
+                check((await inspect(ledger)).version === observed.version);
+                return;
+            } catch (err) {
+                if (!(err instanceof UncertainResponse)) throw err;
+            }
+        }
+        throw Error('Drive ledger update unconfirmed');
+    }
     return {
         inbox: async () => JSON.parse(await read(inbox)),
         read: async () => {
+            revision = undefined;
             const f = await inspect(ledger);
             const result = JSON.parse(await read(ledger));
             check((await inspect(ledger)).version === f.version);
@@ -103,12 +126,18 @@ function storage(config, auth, send = fetch, pause = delay) {
             return result;
         },
         write: async state => {
+            const before = revision;
+            revision = undefined;
             await inspect(folder);
-            check(revision && (await inspect(ledger)).version === revision);
+            check(before && (await inspect(ledger)).version === before);
             const body = JSON.stringify(state);
             check(Buffer.byteLength(body) < 65536);
-            await call(upload + '/' + ledger + '?uploadType=media', 'PATCH', body, { 'Content-Type': 'application/json' });
-            check((await read(ledger)).toString() === body);
+            try {
+                await call(upload + '/' + ledger + '?uploadType=media', 'PATCH', body, { 'Content-Type': 'application/json' });
+            } catch (err) {
+                if (!(err instanceof UncertainResponse)) throw err;
+            }
+            await confirmLedger(body, before);
         },
         store: bytes => create('input-' + sha256(bytes) + '.json', bytes),
         load: id => { check(![folder, ledger, inbox].includes(id)); return read(id); }

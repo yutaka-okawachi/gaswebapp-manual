@@ -31,6 +31,7 @@ async function execute(io, job) {
         Number.isSafeInteger(request.created) && request.expires === request.created + 900000);
     let s = await io.read();
     validate(s);
+    let confirmingWrite = false;
     const current = async () => {
         check(JSON.stringify(await io.inbox()) === JSON.stringify(request));
         check(JSON.stringify(await io.read()) === JSON.stringify(s));
@@ -41,9 +42,11 @@ async function execute(io, job) {
         const next = seal({ ...(fresh ? {} : prior), schema: 1, mode: 'DataOnly', id, sheet, run,
             base, phase, generation: s.generation + 1, updated: io.now(), issue: false, ...change });
         validate(next);
+        confirmingWrite = true;
         await io.write(next);
         check(JSON.stringify(await io.read()) === JSON.stringify(next));
         s = next;
+        confirmingWrite = false;
     }
     if (s.id !== id) {
         check(s.phase === 'empty' || (terminal.includes(s.phase) && s.sheet === sheet &&
@@ -122,7 +125,10 @@ async function execute(io, job) {
         return s.phase;
     } catch (_) {
         // Never persist exception text, URLs, response bodies or sheet contents.
-        try { await save(s.phase, { issue: true }); } catch (_) { /* read back on resume */ }
+        // A diagnostic write must not race a previously unconfirmed ledger change.
+        if (!confirmingWrite) {
+            try { await save(s.phase, { issue: true }); } catch (_) { /* read back on resume */ }
+        }
         throw Error('DataOnly stopped');
     }
 }
