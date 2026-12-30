@@ -7,7 +7,7 @@ function controls(){document.querySelectorAll('button,input,select,textarea').fo
 function message(t){$('message').textContent=t;}
 function offerPublish(parent){
   const button=add(parent,'button','サイトに反映する');
-  button.onclick=()=>rpc('showCloudPublish',[],()=>message('公開の確認画面または同期方法をご確認ください．'));
+  button.onclick=()=>rpc('showCloudPublish',[],notice=>message(notice||'公開の確認画面または同期方法をご確認ください．'));
 }
 function rpc(method,args,done){if(busy||closed)return;const own=++seq;busy=true;controls();message('処理中です．');const fail=e=>{if(closed||own!==seq)return;busy=false;controls();message((e&&e.message?e.message:'処理結果を確認できませんでした．')+'\n保存操作の後なら「調べる」で現在の登録を確認できます．自動再送はしません．');};try{const runner=google.script.run.withSuccessHandler(r=>{if(closed||own!==seq)return;busy=false;controls();try{done(r);}catch(e){fail(e);}}).withFailureHandler(fail);runner[method](...args);}catch(e){fail(e);}}
 function select(parent,id,label,options){add(parent,'label',label);const e=document.createElement('select');e.id=id;options.forEach(([value,text])=>{const o=add(e,'option',text);o.value=value;});parent.appendChild(e);return e;}

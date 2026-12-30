@@ -4,7 +4,7 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const sha = /^[0-9a-f]{40}$/;
 const digest = /^[0-9a-f]{64}$/;
 const terminal = ['complete', 'unchanged'];
-const phases = ['accepted', 'stored', 'review', 'push', 'dispatch', 'verifying', 'api', ...terminal];
+const phases = ['accepted', 'stored', 'review', 'push', 'dispatch', 'verifying', 'api', 'notifying', ...terminal];
 const check = condition => { if (!condition) throw Error('cloud check failed'); };
 const seal = value => ({ ...value, checksum: sha256(JSON.stringify(value)) });
 
@@ -64,7 +64,17 @@ async function execute(io, job) {
         await current();
         check(await io.main() === expected && await io.source() === s.source);
     }
+    async function finishNotices() {
+        await guard(s.candidate);
+        await io.notify(s, async notices => {
+            await guard(s.candidate);
+            await save('notifying', { notices, noticePrepared: true });
+        });
+        await save(s.candidate === base ? 'unchanged' : 'complete');
+        return s.phase;
+    }
     try {
+        if (s.phase === 'notifying') return await finishNotices();
         if (s.phase === 'accepted') {
             check(await io.main() === base && io.now() < request.expires);
             const source = await io.source();
@@ -117,12 +127,11 @@ async function execute(io, job) {
         await guard(candidate);
         await io.api();
         await guard(candidate);
-        const notices = await io.notify(s);
-        await save(candidate === base ? 'unchanged' : 'complete', {
-            apiVerified: io.now(), notices, success: { file: s.file, input: s.input, size: s.size,
+        await save('notifying', {
+            apiVerified: io.now(), success: { file: s.file, input: s.input, size: s.size,
                 acquired: s.acquired, candidate, release, policy, source: s.source }
         });
-        return s.phase;
+        return await finishNotices();
     } catch (_) {
         // Never persist exception text, URLs, response bodies or sheet contents.
         // A diagnostic write must not race a previously unconfirmed ledger change.

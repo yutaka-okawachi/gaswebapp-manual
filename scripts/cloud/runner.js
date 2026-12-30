@@ -9,7 +9,7 @@ const { publicationTicket } = require('../sync/bilingual');
 const { validateDataCandidate } = require('../sync/data-review');
 const { verifyPages } = require('../sync/publish');
 const { siteUrl } = require('../site-seo');
-const indexNow = require('../sync/indexnow');
+const { notify } = require('./notices');
 const slug = 'yutaka-okawachi/gaswebapp-manual';
 const workflow = 'normalize-admin-optout.yml';
 
@@ -125,12 +125,7 @@ async function start(e) {
         verify: (commit, runId) => verifyPages(slug, commit, credential, siteUrl, manifest, runId),
         api: () => run('pwsh', ['-NoProfile', '-File', 'scripts/verify-dashboard.ps1', '-BaseUrl', settings.GAS_DEPLOY_URL],
             { env: { ...minimal, HOME: e.RUNNER_TEMP, DASHBOARD_API_TOKEN: e.API_CHECK }, redactError: true }),
-        notify: async state => {
-            const queue = { indexNow: state.notices, lastSuccess: { commit: state.candidate } };
-            indexNow.enqueue(queue, { indexNowBase: base, commit: state.candidate, baseUrl: siteUrl }, slug);
-            await indexNow.flush(queue, () => {}, slug, siteUrl);
-            return queue.indexNow || null;
-        }
+        notify: (state, checkpoint) => notify(state, checkpoint, drive, slug, siteUrl)
     };
     return execute(io, { id, base, sheet, run: e.GITHUB_RUN_ID });
 }

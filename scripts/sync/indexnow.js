@@ -127,6 +127,15 @@ async function flush(state, save, slug, baseUrl, options = {}) {
     const { fetchImpl = fetch, read = readCommit, diff = git, log = logger } = options;
     const queue = state.indexNow;
     let step = '公開差分の確認';
+    // The cloud journal must be durable before POST. A failed checkpoint is
+    // not a network failure and must never be swallowed as a deferred notice.
+    let saving = false, prepared = false;
+    async function checkpoint(event, count) {
+        if (!options.checkpoint) return save();
+        saving = true;
+        await options.checkpoint(event, count);
+        saving = false;
+    }
     async function request(url, init, timeoutMs, expectedKey) {
         const signal = AbortSignal.timeout(timeoutMs);
         const start = performance.now();
@@ -144,9 +153,13 @@ async function flush(state, save, slug, baseUrl, options = {}) {
         if (status !== 200 && !(init.method === 'POST' && status === 202)) {
             const retry = response.headers?.get('retry-after');
             const at = retry && /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+            if (options.checkpoint && init.method === 'POST' && status !== 429) {
+                // No proof of non-delivery. Leave this batch in doubt.
+                throw failure('受付未確認');
+            }
             if (Number.isFinite(at) || status === 429) {
                 queue.retryAt = Number.isFinite(at) ? at : Date.now() + 60000;
-                save();
+                await checkpoint('deferred');
             }
             throw failure(Number.isInteger(status) ? 'HTTP ' + status : 'HTTP応答が不正');
         }
@@ -159,16 +172,19 @@ async function flush(state, save, slug, baseUrl, options = {}) {
             for (const file of changes(range, read, diff)) pending.add(file);
         }
         if (![...pending].every(publicPath)) throw Error('Invalid queue');
+        for (const file of options.held || []) pending.delete(file);
         if (!pending.size) {
             delete state.indexNow;
-            save();
+            await checkpoint('prepared');
+            prepared = true;
             log.info('IndexNow：通知対象の変更はありません．');
             return;
         }
         queue.paths = [...pending];
         queue.ranges = [];
         step = '未送信分の保存';
-        save();
+        await checkpoint('prepared');
+        prepared = true;
         if (queue.retryAt > Date.now()) {
             log.warn('IndexNow：再試行の待機中です．未送信 ' + queue.paths.length + ' 件は次回の同期で確認します．');
             return;
@@ -177,6 +193,7 @@ async function flush(state, save, slug, baseUrl, options = {}) {
         const ownership = await proof(state.lastSuccess.commit, request, read);
         while (queue.paths.length) {
             const urlList = queue.paths.slice(0, batchSize).map(file => siteUrl + file);
+            if (options.checkpoint) await checkpoint('sending', urlList.length);
             step = '通知先との通信';
             const status = await request(endpoint, {
                 method: 'POST',
@@ -187,11 +204,12 @@ async function flush(state, save, slug, baseUrl, options = {}) {
             queue.paths.splice(0, urlList.length);
             delete queue.retryAt;
             if (!queue.paths.length) delete state.indexNow;
-            save();
+            await checkpoint('accepted', urlList.length);
             log.success('IndexNow：' + urlList.length + ' 件受付（HTTP ' + status +
                 (status === 202 ? '，所有権確認待ち' : '') + '）．');
         }
     } catch (error) {
+        if (options.checkpoint && (saving || !prepared)) throw error;
         // Never print the key, the request, a server response or a raw network error.
         const detail = error instanceof RequestFailure ? '（' + error.message + '）' : '';
         log.warn('IndexNow：' + step + 'で通知を保留しました' + detail + '．サイトは公開済みです．次回の同期で再試行します．');

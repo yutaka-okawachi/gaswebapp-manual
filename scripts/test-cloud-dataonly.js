@@ -71,7 +71,7 @@ for (const step of ['store', 'build', 'review', 'push', 'dispatch', 'verify', 'a
         if (step === 'api') assert.equal(f.count('verify'), 1);
     });
 }
-for (const phase of ['accepted', 'stored', 'review', 'push', 'dispatch', 'dispatch-intent', 'verifying', 'api', 'complete']) {
+for (const phase of ['accepted', 'stored', 'review', 'push', 'dispatch', 'dispatch-intent', 'verifying', 'api', 'notifying', 'complete']) {
     for (const applied of [false, true]) {
         test('ledger disconnect at ' + phase + (applied ? ' after persistence' : ' before persistence'), async () => {
             const f = fixture(), write = f.io.write;

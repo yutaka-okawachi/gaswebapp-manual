@@ -47,9 +47,14 @@ function cloudRead_(c) {
 }
 
 function cloudExpiry_(user) {
-  const days = Math.floor((Date.parse(user.getProperty('CLOUD_EXPIRES')) - Date.now()) / 86400000);
-  cloudRequire_(Number.isFinite(days) && days >= 0 && user.getProperty('CLOUD_DISPATCH'));
-  return days <= 30 ? (days <= 7 ? '要更新　' : '') + '起動用の認証期限まで残り' + days + '日です。' : '';
+  const remaining = Date.parse(user.getProperty('CLOUD_EXPIRES')) - Date.now();
+  const reason = !Number.isFinite(remaining) ? '有効期限を確認できません' :
+    remaining <= 0 ? '有効期限が切れました' : !user.getProperty('CLOUD_DISPATCH') ? '設定がありません' : '';
+  if (reason) return { unsent: '今回は未送信です。GitHub Actions 起動用認証の' + reason +
+    '。起動用トークンと有効期限を更新してください。Google の再認証は不要です。' };
+  const days = Math.floor(remaining / 86400000);
+  return { notice: days <= 30 ? (days <= 7 ? '要更新　' : '') + 'GitHub Actions 起動用の認証期限まで残り' +
+    (days ? days + '日' : '1日未満') + 'です。' : '' };
 }
 
 function cloudDialog_(publish) {
@@ -59,38 +64,58 @@ function cloudDialog_(publish) {
     const c = cloudContext_(), template = HtmlService.createTemplateFromFile('cloud_sync_dialog');
     template.ticket = '';
     template.notice = '';
-    if (publish && cloudRead_(c).ready) {
-      template.notice = cloudExpiry_(c.user);
+    const current = publish && cloudRead_(c);
+    if (current && current.ready) {
       const nonce = Utilities.getUuid();
-      cloudLocked_(() => c.user.setProperty('CLOUD_CONFIRM', JSON.stringify({
-        nonce, owner: c.owner, sheet: c.id, expires: Date.now() + 180000,
-        previous: c.user.getProperty('CLOUD_PENDING')
-      })));
+      const expiry = cloudLocked_(() => {
+        cloudRequire_(current.latest === c.user.getProperty('CLOUD_PENDING'));
+        const auth = cloudExpiry_(c.user);
+        if (auth.unsent) {
+          c.user.deleteProperty('CLOUD_CONFIRM');
+          c.user.setProperty('CLOUD_UNSENT', current.latest || 'initial');
+        } else {
+          c.user.setProperty('CLOUD_CONFIRM', JSON.stringify({
+            nonce, owner: c.owner, sheet: c.id, expires: Date.now() + 180000, previous: current.latest
+          }));
+        }
+        return auth;
+      });
+      if (expiry.unsent) {
+        ui.alert(expiry.unsent);
+        return expiry.unsent;
+      }
+      template.notice = expiry.notice;
       template.ticket = nonce;
     }
     ui.showModalDialog(template.evaluate().setWidth(470).setHeight(330), 'データ同期');
   } catch (_) { ui.alert('所有者・共有・認証期限・受付記録を確認してください。送信していません。'); }
 }
 
-function showCloudPublish() { cloudDialog_(true); }
+function showCloudPublish() { return cloudDialog_(true); }
 function showCloudStatus() { cloudDialog_(false); }
 
 function submitCloudDictionary(ticket, confirm) {
   try {
     const c = cloudContext_();
     const id = Utilities.getUuid();
-    if (confirm === true) {
-      cloudExpiry_(c.user);
-      cloudRequire_(cloudRead_(c).ready);
-    }
-    cloudLocked_(() => {
+    if (confirm === true) cloudRequire_(cloudRead_(c).ready);
+    const blocked = cloudLocked_(() => {
       const saved = JSON.parse(c.user.getProperty('CLOUD_CONFIRM') || '{}');
       cloudRequire_(typeof ticket === 'string' && ticket && saved.nonce === ticket &&
         saved.sheet === c.id && saved.owner === c.owner && saved.expires > Date.now() &&
         saved.previous === c.user.getProperty('CLOUD_PENDING'));
       c.user.deleteProperty('CLOUD_CONFIRM');
-      if (confirm === true) c.user.setProperty('CLOUD_PENDING', id);
+      if (confirm === true) {
+        const auth = cloudExpiry_(c.user);
+        if (auth.unsent) {
+          c.user.setProperty('CLOUD_UNSENT', saved.previous || 'initial');
+          return auth;
+        }
+        c.user.deleteProperty('CLOUD_UNSENT');
+        c.user.setProperty('CLOUD_PENDING', id);
+      }
     });
+    if (blocked) return blocked;
     if (confirm !== true) return;
     const now = Date.now();
     const request = { schema: 1, mode: 'DataOnly', phase: 'pending', id, sheet: c.id,
@@ -112,9 +137,11 @@ function cloudDictionaryStatus() {
   try {
     const c = cloudContext_();
     const { request, state, latest, ready } = cloudRead_(c);
-    if (!latest && ready) return { message: 'まだ同期していません。' };
+    const unsent = ready && c.user.getProperty('CLOUD_UNSENT') === (latest || 'initial');
+    const prefix = unsent ? (cloudExpiry_(c.user).unsent || '直前の操作では送信していません。') + '\n' : '';
+    if (!latest && ready) return { message: prefix + 'まだ同期していません。' };
     cloudRequire_(latest && latest === request.id && request.sheet === c.id);
-    const number = '受付 ' + latest.slice(0, 8) + '　';
+    const number = prefix + (unsent ? '前回の結果　' : '') + '受付 ' + latest.slice(0, 8) + '　';
     if (state.id !== latest) {
       const waiting = request.expires > Date.now();
       return { waiting, message: number + (waiting ? '受付を確認中です。' : '受付期限切れです。再送せず管理者に確認してください。') };
@@ -122,12 +149,16 @@ function cloudDictionaryStatus() {
     cloudRequire_(state.sheet === c.id);
     const labels = { accepted: '取得中', stored: '生成中', review: '候補を検査中', push: '反映を確認中',
       dispatch: '配信を照会中', verifying: '配信を確認中', api: '公開内容を確認済み・APIを確認中',
+      notifying: '公開とAPI検査は完了しました。検索エンジンへの通知を確認中です。',
       complete: '公開と検査が完了しました。', unchanged: '変更はありません。再公開していません。' };
     cloudRequire_(Object.prototype.hasOwnProperty.call(labels, state.phase));
     const issue = state.issue || (!ready && Date.now() - state.updated > 90 * 60000);
     const version = /^[0-9a-f]{64}$/.test(state.release) ? '　公開版 ' + state.release.slice(0, 10) : '';
     const date = new Date(state.updated).toISOString();
-    return { waiting: !ready && !issue, message: number + labels[state.phase] + version + '\n' + date +
+    const notices = state.notices || {};
+    const extra = (notices.held || (ready && notices.sending) ? '\n検索エンジンへの通知に受付未確認分があります。自動再送せず保留します。' : '') +
+      (ready && notices.pending > (notices.sending || 0) ? '\n検索エンジンへの通知は一部保留中です。次回以降の同期で確認します。' : '');
+    return { waiting: !ready && !issue, message: number + labels[state.phase] + version + '\n' + date + extra +
       (issue ? '\n要対応。再送せず管理者に確認してください。' : '') };
   } catch (_) { throw Error('同期状態を確認できません。再送しないでください。'); }
 }

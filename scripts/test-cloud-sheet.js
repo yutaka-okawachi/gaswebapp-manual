@@ -13,7 +13,8 @@ function setup() {
         active: owner, effective: owner, sheet: 'test-sheet', editors: [], shared: false };
     const identity = name => ({ getEmail: () => name });
     const props = o => ({ getProperty: k => o[k] ?? null, setProperty: (k,v) => o[k] = v, deleteProperty: k => delete o[k] });
-    const ui = { alert: () => { f.stopped = true; }, showModalDialog: d => f.ticket = d.ticket };
+    const ui = { alert: message => { f.stopped = true; f.alert = message; },
+        showModalDialog: d => { f.ticket = d.ticket; f.notice = d.notice; } };
     const c = vm.createContext({
         SpreadsheetApp: { getActiveSpreadsheet: () => ({ getId: () => f.sheet }), getUi: () => ui },
         Session: { getActiveUser: () => identity(f.active), getEffectiveUser: () => identity(f.effective) },
@@ -70,7 +71,7 @@ test('uncertain response is never replayed or exposed', () => {
 });
 for (const mutate of [f => f.active = '', f => f.effective = 'other', f => f.sheet = 'copy', f => f.shared = true,
     f => f.editors = [{getEmail: () => 'new'}], f => f.settings.CLOUD_DATA_ONLY = 'off',
-    f => f.user.CLOUD_EXPIRES = 'invalid', f => f.c.SpreadsheetApp.getUi = () => null,
+    f => f.c.SpreadsheetApp.getUi = () => null,
     f => f.user.CLOUD_CONFIRM = JSON.stringify({ ...JSON.parse(f.user.CLOUD_CONFIRM), expires: 0 })]) {
     test('reject changed authorization or expired confirmation', () => {
         const f = setup();
@@ -80,3 +81,49 @@ for (const mutate of [f => f.active = '', f => f.effective = 'other', f => f.she
         assert.equal(f.sent, 0);
     });
 }
+
+for (const kind of ['expired', 'invalid', 'missing']) {
+    test('identify unsent GitHub request at confirmation and submission: ' + kind, () => {
+        const f = setup(), c = f.c;
+        c.showCloudPublish();
+        const ticket = f.ticket;
+        if (kind === 'missing') delete f.user.CLOUD_DISPATCH;
+        else f.user.CLOUD_EXPIRES = kind === 'invalid' ? 'invalid' : new Date(0).toISOString();
+        const result = c.submitCloudDictionary(ticket, true);
+        assert.match(result.unsent, /今回は未送信.*GitHub Actions.*更新/);
+        assert(!result.unsent.includes('test-only'));
+        assert.equal(f.user.CLOUD_PENDING, undefined);
+        assert.equal(f.inbox.phase, 'empty');
+        assert.equal(f.sent, 0);
+        assert.match(c.cloudDictionaryStatus().message, /未送信.*\nまだ同期/);
+        assert.throws(() => c.submitCloudDictionary(ticket, true));
+        assert.equal(c.showCloudPublish(), result.unsent);
+        assert.equal(f.alert, result.unsent);
+        assert(!f.user.CLOUD_CONFIRM);
+    });
+}
+
+test('distinguish last receipt from an unsent request and clear the warning on recovery', () => {
+    const f = setup(), c = f.c;
+    c.showCloudPublish();
+    c.submitCloudDictionary(f.ticket, true);
+    f.ledger = { ...f.inbox, phase: 'complete', updated: Date.now() };
+    const previous = f.inbox.id;
+    c.showCloudPublish();
+    f.user.CLOUD_EXPIRES = new Date(0).toISOString();
+    assert.match(c.submitCloudDictionary(f.ticket, true).unsent, /有効期限が切れました/);
+    assert.equal(f.inbox.id, previous);
+    assert.equal(f.sent, 1);
+    assert.match(c.cloudDictionaryStatus().message, /未送信.*\n前回の結果.*完了/);
+    for (const days of [30, 7]) {
+        f.user.CLOUD_EXPIRES = new Date(Date.now() + days * 86400000 + 60000).toISOString();
+        c.showCloudPublish();
+        assert(f.notice.includes('残り' + days + '日'));
+        assert.equal(f.notice.includes('要更新'), days === 7);
+    }
+    assert.match(c.cloudDictionaryStatus().message, /前回の結果/);
+    c.submitCloudDictionary(f.ticket, true);
+    assert.equal(f.sent, 2);
+    assert(!c.cloudDictionaryStatus().message.includes('前回'));
+    assert(c.cloudDictionaryStatus().waiting);
+});

@@ -140,6 +140,7 @@ function storage(config, auth, send = fetch, pause = delay) {
             await confirmLedger(body, before);
         },
         store: bytes => create('input-' + sha256(bytes) + '.json', bytes),
+        storeNotices: bytes => create('indexnow-' + sha256(bytes) + '.json', bytes),
         load: id => { check(![folder, ledger, inbox].includes(id)); return read(id); }
     };
 }

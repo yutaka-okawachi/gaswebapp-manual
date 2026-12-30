@@ -86,7 +86,7 @@
       button.type = 'button';
       button.onclick = () => {
         if (notesDirty()) return message('未保存の編集があります．先に保存してください．', true);
-        notesRequest('showCloudPublish', [], () => message('公開の確認画面または同期方法をご確認ください．'));
+        notesRequest('showCloudPublish', [], notice => message(notice || '公開の確認画面または同期方法をご確認ください．'));
       };
       $('message').appendChild(button);
     }

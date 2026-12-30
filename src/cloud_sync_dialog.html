@@ -41,6 +41,11 @@
       publish.disabled = true;
       statusLine.textContent = '送信中です。';
       google.script.run.withFailureHandler(failed).withSuccessHandler(message => {
+        if (message && message.unsent) {
+          document.getElementById('warning').textContent = '';
+          statusLine.textContent = message.unsent;
+          return;
+        }
         statusLine.textContent = message;
         setTimeout(poll, 4000);
       }).submitCloudDictionary(ticket, true);
