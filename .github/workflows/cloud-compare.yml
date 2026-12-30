@@ -1,0 +1,47 @@
+name: Synthetic cloud comparison
+
+on:
+  push:
+    branches: [checks/cloud-compare-stage1]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'yutaka-okawachi/gaswebapp-manual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.12.0'
+          package-manager-cache: false
+      - name: Compare two isolated builds with the Windows reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --version
+          python3 --version
+          git --version
+          env -i PATH="$PATH" TMPDIR=/tmp GITHUB_ACTIONS=true LANG=C.UTF-8 \
+            python3 scripts/offline-check.py node scripts/cloud-compare.js --verify
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Run the existing offline regressions against the public checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HOME="$(mktemp -d)"
+          offline() {
+            env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 GITHUB_ACTIONS=true \
+              python3 scripts/offline-check.py "$@"
+          }
+          offline node scripts/build-site.js
+          offline node -e "require('./scripts/sync/gas').prepareBuild()"
+          git diff --exit-code --quiet
+          offline node scripts/check-local.js
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"

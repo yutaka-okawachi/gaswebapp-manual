@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sourceHash": "42203dc694bc141c3cc9cfbbb30816547a2a9a20dde6faaa62bd31c20aeca479",
+  "inputHash": "1d70f4b9c44e6cce0a5850539bf3a92a7ad4444795fad094955ece83205c8d32",
+  "gasHash": "29ab3b3783f36a052a42dc6ad7dc1ee42c62f1037e61617aef67678b63bd10e5",
+  "policyHash": "e40241c447594f7d053bfbc51c1ad2e480a0ddd9570616e971f01ab4c082b826",
+  "releaseId": "38dfbe76e66dbfae0b3b05d7216cba1cf0906d9e13172fcffd7c8cf34f6cef84",
+  "publicHash": "6fca8fc9b1b9716fe1a4c5874921448bbbd725c8e96226fde7b8d7e70f6acf63",
+  "stagingHash": "e5dc8065013f05952d929fb89349388f07ec557d83cba411205d58379fedbc4f",
+  "counts": {
+    "public": 264,
+    "staging": 86,
+    "japaneseExport": 58,
+    "english": 83,
+    "shards": 96,
+    "images": 85,
+    "termPages": 6,
+    "details": 2
+  }
+}
