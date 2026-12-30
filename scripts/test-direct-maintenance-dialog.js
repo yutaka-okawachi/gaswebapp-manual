@@ -3,6 +3,21 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync(path.join(__dirname,'../src/direct_maintenance_dialog.html'),'utf8');
 function ui(){const ids={},all=[],calls=[],events={};let closed=0;function element(tag){const e={tagName:tag,children:[],textContent:'',value:'',disabled:false,appendChild(x){this.children.push(x);return x;},replaceChildren(...x){this.children=x;},click(){if(!this.disabled)this.onclick?.();}};Object.defineProperty(e,'id',{get(){return this._id;},set(v){this._id=v;ids[v]=this;}});Object.defineProperty(e,'innerHTML',{set(){throw Error('unsafe HTML');}});all.push(e);return e;}for(const m of html.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const e=element(m[1]);e.id=m[2];}const run={withSuccessHandler(success){return{withFailureHandler(failure){return new Proxy({},{get:(_,method)=>(...args)=>calls.push({method,args,success,failure})});}}}};vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document:{getElementById:id=>ids[id],createElement:element,querySelectorAll:()=>all.filter(e=>['button','input','select','textarea'].includes(e.tagName))},window:{addEventListener:(n,f)=>events[n]=f},google:{script:{run,host:{close(){closed++;}}}}});const flatten=e=>[e,...e.children.flatMap(flatten)];return{ids,calls,events,get closed(){return closed},button(label){return flatten(ids.result).find(e=>e.tagName==='button'&&e.textContent===label)},text(){return flatten(ids.result).map(e=>e.textContent).join('\n')},load(s){ids.term.value=s.term;ids.inspect.click();calls.at(-1).success(s);if(calls.at(-1).method==='directMaintenanceAliasPreview')calls.at(-1).success({term:s.term,headword:'groß',category:'INFLECTION',mappingCategory:'語形変化',missing:[],existing:[],signature:'x'});}};}
 const inspect=()=>({term:'Grosser',notes:[],mappings:[],candidates:[{headword:'groß'}],headwords:['groß'],source:{proof:[{tab:'RW',location:'1',german:'mit großer Wehmut'}]}});
+test('show source style warnings before the draft and keep them during link review',()=>{
+  const h=ui();
+  h.load({...inspect(),term:'Einsatz'});
+  h.button('新規項目として登録').click();
+  h.button('日英の草案を作る（API利用）').click();
+  const warning='GM 366行（ja・en）の採用訳に表記ゆれがあります．';
+  h.calls.at(-1).success({de:'Einsatz',source:'[GM]',ja:'和訳',en:'Translation',warnings:[warning]});
+  const children=h.ids.result.children;
+  const index=children.findIndex(e=>e.textContent===warning);
+  assert.ok(index>=0 && index<children.indexOf(h.ids.draft_ja));
+  assert.equal(h.calls.at(-1).method,'directMaintenanceReviewLinks');
+  h.calls.at(-1).success({en:'Translation',removed:[],uncertain:[]});
+  assert.ok(h.text().includes(warning));
+  assert.equal(h.calls.some(call=>call.method==='directMaintenanceNotesSave'),false);
+});
 test('registration does not duplicate the maintenance menu entry',()=>{
   assert.doesNotMatch(html,/選択行を編集|showMaintenanceSelectedRows/);
   const setup=fs.readFileSync(require('node:path').join(__dirname,'../src/setup_credentials.js'),'utf8');

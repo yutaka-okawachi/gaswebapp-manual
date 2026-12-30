@@ -19,7 +19,7 @@ function setup(tab='RS') {
       const draft=data.current.replace('well sustained','fully sustained');
       return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({reply:'英訳を調整した．',draft})}]}]})};}},
   });
-  vm.runInContext(read('src/row_completion.js')+'\n'+read('src/direct_maintenance_notes.js'),context);
+  vm.runInContext(read('src/maintenance_text_style.js')+'\n'+read('src/row_completion.js')+'\n'+read('src/direct_maintenance_notes.js'),context);
   Object.assign(context,{rowCompletionBook_:()=>book,rowCompletionLock_:fn=>fn(),rowCompletionRead_:(s,n)=>rows[n],rowCompletionWritable_:()=>!formula&&mayEdit,rowCompletionHash_:s=>JSON.stringify(s)});
   return {context,rows,applied,requests,setFormula:v=>{formula=v;},setLink:v=>{richLink=v;},setRangeCount:v=>{rangeList=v;},setRowCount:v=>{requestedRows=v;},setMayEdit:v=>{mayEdit=v;}};
 }
@@ -39,6 +39,15 @@ for (const tab of ['RS','RW','GM']) test(tab+' draft does not save; accept expli
   assert.equal(applied[0][2].style.bold,true);
   const expected=JSON.parse(before);expected[3].values.en=proposal.draft;
   assert.deepEqual(rows,expected);
+});
+test('GM quotes in the changed English translation use typographic marks while the source stays literal',()=>{
+  const {context:c,rows}=setup('GM');
+  const de="vom Einsatz bis zu 'Langsam'";
+  Object.assign(rows[3].values,{de,en:'Old translation'});
+  const entry=c.rowCompletionSelectedEditor();
+  const result=c.rowCompletionCorpusSave(entry,"From the entry until 'Langsam'.");
+  assert.equal(result.entry.en,'From the entry until “Langsam”.');
+  assert.equal(rows[3].values.de,de);
 });
 test('Rejects stale row, protected cells, formula, formatting, altered URL and blank replacement',()=>{
   const m=setup(),c=m.context,entry=c.rowCompletionSelectedEditor();

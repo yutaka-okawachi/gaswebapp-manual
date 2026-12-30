@@ -22,6 +22,7 @@ test('AI draft endpoint checks the snapshot and protects existing examples and r
       return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({reply:'案だよ．',draft:proposal})}]}]})};
     }},
   });
+  vm.runInContext(fs.readFileSync('src/maintenance_text_style.js','utf8'),c);
   vm.runInContext(fs.readFileSync('src/direct_maintenance_notes.js','utf8'),c);
   const edit = rev => c.directMaintenanceChatEdit('Teller',rev,'ja',ja,'補足だけ直して',[{role:'user',text:'前の指示'}]);
   assert.throws(()=>edit('stale'), /変更/);

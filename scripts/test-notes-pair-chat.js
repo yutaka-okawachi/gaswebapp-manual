@@ -24,6 +24,11 @@ for(const f of ['src/maintenance_text_style.js','src/direct_maintenance_notes.js
 const discuss=ctx.directMaintenanceNotesPairChat(ref,'ja',stored,'【補足】って要らないのでは？',[]);
 assert.equal(discuss.drafts,null);assert.match(discuss.reply,/見出し/);assert.equal(writes,0);
 assert.equal(calls[0].store,false);
+assert.match(calls[0].instructions,/Wagner’s example/);
+const mask=ctx.notesPairChatMask_('【補足】\n[RW: Oper] の用例では出だし．\n\n【参考資料】\n[RW: Oper] の用例');
+assert.match(mask.edit,/の用例では出だし/);
+assert.equal(mask.spans.length,1);
+assert.ok(mask.spans[0].text.startsWith('【参考資料】'));
 assert.doesNotMatch(calls[0].input,/example\.invalid|滑らかにつなげて|Smoothly connected/);
 answer={mode:'proposal',reply:'見出しだけ外した．',ja:'⟦N0⟧\nGMではポルタメントと断定しない．\n\n⟦N1⟧',en:'⟦N0⟧\nIn Mahler, this does not establish portamento.\n\n⟦N1⟧'};
 const drafts=ctx.directMaintenanceNotesPairChat(ref,'ja',stored,'では見出しなしの日英案を見せて．',[{role:'assistant',text:discuss.reply}]).drafts;

@@ -227,6 +227,8 @@ GAS反映後にシートを再読み込みすると表示されるメニュー�
 
 Notesの書式は [日常保守](DAILY_MAINTENANCE.md) に記載しています。`maintenance_text_style.js` の `maintenanceNotesLayout_` を新規登録・本文編集・空欄補完で共用します。既存行では変更した言語だけを整えます。日英の相談後の保存では保護範囲を退避し，用例や資料を原文のまま戻します。通常の手入力を監視するトリガーは追加しません。URL内の括弧を数えてリンク先を退避し，識別可能な参照譜のラベル・印刷頁と通算頁・書誌の区切りを整えます。用例や資料の追加，節の移動，語義の再分類は自動化しません。主要出典タグは `maintenanceNotesTags_` で GM・RW・RS の順に整え，証拠の探索順は維持します。
 
+日常保守の新規草案には `DIRECT_NOTES_EDITORIAL_RULES` と `NOTES_USAGE_STYLE` を渡し，補足の表記と用例の文脈を指定します。補足の編集時にも後者を共用します。`maintenanceEditorialLine_` は補足内の用例への言及と和欧間隔を整え，独立した出典見出しや用例の独文には適用しません。`maintenanceTranslationStyle_` は GM・RW・RS の単一行の新しい訳で，原文にも同じ形で引用された語と和訳の強弱記号を整えます。リンクや譜例を含む行，複数行の訳は対象外です。新規登録の `directMaintenanceDraft` は収録訳に同じ検査を行い，差があるときは `usage_examples` の行番号と言語を警告に含めます。採用訳をその場で変更したり，投稿を禁止したりはしません。
+
 新規草案，空欄補完，通常の相談は Responses API のリクエストに規則を渡します。日英同時の相談は `notes_pair_chat.js` を使います。`notes_specialist_supplement.js` の Agents セッションは既存の補足1段落専用で，通常の編集画面からは呼びません。英語の補足は `【Usage notes】` と従来の `【Notes】`・`【Additional notes】` を認識します。辞書全体の構成規則は GAS 側で管理します。
 
 Notesの共通様式は次のとおりです。選択行の空欄補完と、「用語を調べて登録・編集」からの新規草案・登録の双方で共通の整形・検査を使います。既存Notes本文を一括修正する処理ではありません。

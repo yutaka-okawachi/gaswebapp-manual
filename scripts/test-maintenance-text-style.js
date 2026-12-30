@@ -25,7 +25,7 @@ for(const tab of ['GM','RW','RS','Notes'])test(tab+' uses two bounded current ad
 });
 for(const [tab,handler]of [['GM','rowCompletionGm_'],['RW','rowCompletionRw_'],['RS','rowCompletionRs_'],['Notes','rowCompletionNotes_']])test(tab+' named context and prompt bind tab-specific rules',()=>{
   const r=row(tab),context=c[handler](adoptedBook(tab),r),request=c.rowCompletionRequest_({tab}, {...r,targets:['ja','en']},'synthetic-model',context),input=JSON.parse(request.input);
-  assert.equal(input.tab,tab);assert.equal(context.tab,tab);assert.equal(input.style_version,'2026-12-26');assert(input.format_rules.length>=8);assert(input.adopted_style_examples.length);
+  assert.equal(input.tab,tab);assert.equal(context.tab,tab);assert.equal(input.style_version,'2026-12-30');assert(input.format_rules.length>=8);assert(input.adopted_style_examples.length);
   assert(input.format_rules.join('\n').includes('例の内容'));assert(input.format_rules.join('\n').includes('plate'));
   assert(!JSON.stringify(input).includes('NEVER_SEND'));assert.equal(request.store,false);
   assert.equal(input.format_rules.join('\n').includes('説明的な導入文は付けない'),tab==='Notes');
@@ -38,6 +38,10 @@ test('daily-maintenance new Notes request carries the editorial rules without ch
   const normal=c.rowCompletionRequest_({tab:'Notes'},r,'synthetic-model',context);
   const direct=c.rowCompletionRequest_({tab:'Notes',directNotesDraft:true},r,'synthetic-model',context);
   const normalInput=JSON.parse(normal.input), directInput=JSON.parse(direct.input);
+  for (const rule of ['RW の用例','RS の用例','Wagner’s example','Richard Strauss’s example','器楽と声楽','均一な pp で']) {
+    assert(directInput.format_rules.some(line=>line.includes(rule)),rule);
+  }
+  assert.match(direct.instructions,/採用例に残る表記ゆれを解説に持ち込まない/);
   const examples=['「offen」','“offen”','GM では Viertel を扱う．','「offen」の指示','「使用楽譜」','印刷 p. 17／pdf通算 p. 15','printed p. 17 / PDF p. 15','MarkdownやHTML','採用済み訳例','GM の用例','自筆譜・歴史資料','英語の本文は Mahler','出典見出しの [GM] は両言語でそのまま使う','《SYMPHONIE I》','別版のpdfに使用楽譜側の版名を付けない'];
   for(const example of examples){
     assert(directInput.format_rules.some(rule=>rule.includes(example)),example);
@@ -48,6 +52,31 @@ test('daily-maintenance new Notes request carries the editorial rules without ch
   assert.deepEqual(directInput,normalInput);
   assert.deepEqual(direct.text,normal.text);
   assert.equal(direct.store,false);
+});
+test('Einsatz: only translations and editorial prose receive typographical fixes',()=>{
+  const de="Stimmen vom Einsatz bis zu 'Langsam' in gleichmässigem pp";
+  const original="それぞれの入りから 'Langsam' まで，均一なppで";
+  const gm=row('GM',{de});
+  assert.equal(c.rowCompletionValidateText_(gm,'ja',original),'それぞれの入りから「Langsam」まで，均一な pp で');
+  assert.equal(c.rowCompletionValidateText_(gm,'en',"The players' entries until 'Langsam'."),'The players\' entries until “Langsam”.');
+  assert.equal(gm.snapshot.values.de,de);
+  const examples='【音楽用語としての訳例】\n[GM]\n'+de+'\n'+original;
+  const ja=examples+'\n\n【補足】\n[RW: Oper] の用例では均一なppで，GMの用例では「均一なppで」とある．';
+  const expected=examples+'\n\n【補足】\nRW の用例では均一な pp で，GM の用例では「均一なppで」とある．';
+  assert.equal(c.maintenanceNotesLayout_(ja,'ja'),expected);
+  assert.equal(c.maintenanceNotesLayout_(expected,'ja'),expected);
+  const existing=row('Notes',{ja:'【補足】\n[RW: Oper] の用例では出だし．'});
+  const protectedTranslation='【Usage notes】\nIn the [RW: Oper] example, it means the entrance.';
+  assert.equal(c.rowCompletionValidateText_(existing,'en',protectedTranslation),protectedTranslation);
+  const en="【Usage notes】\nIn the [RW: Oper] example, 'Langsam' is quoted. In the [RS: Oper] example, it isn’t.";
+  assert.equal(c.maintenanceNotesLayout_(en,'en'),'【Usage notes】\nIn Wagner’s example, “Langsam” is quoted. In Richard Strauss’s example, it isn’t.');
+  for(const line of ['【補足】\n[GM]\n[RW: Oper]','【補足】\n「[GM] の用例」','【補足】\n[RW: Oper](https://example.test/a)','【参考資料】\n[RW: Oper] の用例','【補足】\n[[score:abc]]','【補足】\nB管クラリネットの低い Es','【補足】\n（参照譜での確認位置：練習C）']) {
+    assert.equal(c.maintenanceNotesLayout_(line,'ja'),line);
+  }
+  for (const value of ['The clarinet’s entry in Wagner’s example.',"die 'E Saite' auf D herab zu stimmen: An instruction.",'(Verified location in the reference score: Symphonie "Die Harmonie der Welt")']) {
+    const line='【Usage notes】\n'+value;
+    assert.equal(c.maintenanceNotesLayout_(line,'en'),line);
+  }
 });
 test('Notes catalogue examples are safe adopted first-paragraph excerpts',()=>{
   const examples=c.maintenanceStyleExamples_(adoptedBook('Notes'),'Notes',1000,'catalogue');assert.equal(examples[0].de,'AV');assert(examples[0].excerpt);assert(!/【英】|Italian:/.test(examples[0].ja+examples[0].en));

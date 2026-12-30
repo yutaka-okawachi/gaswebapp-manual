@@ -63,6 +63,26 @@ f=fixture();{
  f.context.directMaintenanceNotesSave('neu',fields);assert.equal(f.writes,1);
 }
 
+// A legacy translation must be flagged at its source, never silently rewritten in a draft.
+f=fixture();{
+ const example={id:'GM:366',tab:'GM',de:"Einsatz bis zu 'Langsam'",ja:"入りから 'Langsam' まで均一なppで",en:"Entry until 'Langsam'."};
+ f.context.rowCompletionNotes_=()=>({domain:{usage_examples:[example]}});
+ const ja='【一般的な意味】\n①投入．\n【補足】\n[GM] の用例では入りを指す．';
+ const en='【General meanings】\n① Deployment.\n【Usage notes】\nIn the [GM] example, the part enters.';
+ f.context.UrlFetchApp.fetch=()=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({ja,en})}]}]})});
+ const draft=f.context.directMaintenanceDraft('Einsatz');
+ assert.equal(f.writes,0);
+ assert.match(draft.warnings.join('\n'),/GM 366行（ja・en）/);
+ assert.ok(draft.ja.includes('[GM]\n'+example.de+'\n'+example.ja));
+ assert.ok(draft.en.includes('German: '+example.de+'\nEnglish: '+example.en));
+ assert.ok(draft.ja.includes('① 投入．\n\n【音楽用語としての訳例】'));
+ assert.ok(draft.ja.endsWith('GM の用例では入りを指す．'));
+ assert.ok(draft.en.endsWith('In Mahler’s example, the part enters.'));
+ f.context.directMaintenanceNotesSave('Einsatz',{ja:draft.ja.replace('GM の用例','[GM] の用例'),en:draft.en.replace('Mahler’s','the [GM]')});
+ assert.equal(f.rows[2][3],draft.ja);
+ assert.equal(f.rows[2][1],draft.en);
+}
+
 // Reproduce the Teller draft without ever touching the live Notes sheet.
 f=fixture();{
  const sheet=f.context.rowCompletionBook_().getSheetByName('Notes');

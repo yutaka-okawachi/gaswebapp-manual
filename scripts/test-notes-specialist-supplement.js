@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const files = ['src/direct_maintenance_notes.js','src/notes_specialist_supplement.js'];
+const files = ['src/maintenance_text_style.js','src/direct_maintenance_notes.js','src/notes_specialist_supplement.js'];
 const first='【補足】\r\n語形の説明が不足している．\r\n\r\n【音楽用語としての訳例】\r\nSYNTHETIC_CONTEXT_PRIVATE\r\n\r\n【参考資料】\r\nhttps://example.invalid/a.pdf#page=3';
 const english='【Additional notes】\nAn old explanation.\n\n【References】\nhttps://example.invalid/en.pdf';
 const payload={ja:'複数与格である．',en:'Dative plural.',review:''};

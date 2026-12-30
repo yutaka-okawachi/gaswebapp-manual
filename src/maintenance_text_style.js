@@ -1,5 +1,5 @@
 /** Current adopted ja/en style only. Never learn from ja_old or review-workspace columns. */
-const MAINTENANCE_STYLE_VERSION = '2026-12-26';
+const MAINTENANCE_STYLE_VERSION = '2026-12-30';
 const MAINTENANCE_STYLE_EXAMPLE_TERMS = Object.freeze({
   GM: ['(Anm. f. d. Dirig. ) : Alle Betonungen consequent durchführen', '＋ Zeichen für einzelne gestopfte Töne'],
   RW: ['Farzana und Zemina treten hervor.', 'Die Feen und Geister versammeln sich um beide.'],
@@ -50,7 +50,57 @@ function maintenanceNotesReferenceLine_(line, language, inReferences) {
   return masked.replace(/\uE000(\d+)\uE001/g, function (_, i) { return targets[Number(i)]; });
 }
 
-function maintenanceNotesLayout_(text, language) {
+const NOTES_USAGE_STYLE = '補足の本文で用例を指すときは和文で GM の用例，RW の用例，RS の用例，英文で Mahler’s example，Wagner’s example，Richard Strauss’s example とする．[GM]，[RW: Oper]，[RS: Oper] は用例の独立見出しに使い，補足の作曲者名に使わない．器楽と声楽を区別し，歌唱の根拠がない場合は「各声部が演奏に加わる」のように書く．原文・採用訳は守り，解説中の譜面指示は「Langsam」／“Langsam”，和文では「均一な pp で」のように空ける．';
+
+// Only editorial prose and new translations. Never infer a quotation from an apostrophe.
+function maintenanceEditorialLine_(line, language, supplement, original) {
+  if (/https?:\/\/|www\.|\]\(|<[^>]+>|\[\[|⟦N\d+⟧/.test(line)) return line;
+  if (supplement && /^(?:German:|English:|参照譜|（参照譜|Reference score:|\(.*?reference score\b)/i.test(line.trim())) return line;
+  const ja = language === 'ja';
+  const names = { GM: 'Mahler', 'RW: Oper': 'Wagner', 'RS: Oper': 'Richard Strauss' };
+  const protectedText = /《[^》]*》|「[^」]*」|『[^』]*』|„[^“]*“|“[^”]*”|‘[^’]*’|«[^»]*»|`[^`]*`|"[^"]*"|(?<![A-Za-zÄÖÜäöüß0-9])'[^']+'(?![A-Za-zÄÖÜäöüß0-9])/g;
+  function prose(part) {
+    if (supplement) {
+      if (ja) {
+        part = part.replace(/\[(GM|RW: Oper|RS: Oper)\] *(?=の(?:用例|実例|訳例))/g, (_, tag) => tag.slice(0, 2) + ' ');
+      } else {
+        part = part.replace(/(?:\b[Tt]he )?\[(GM|RW: Oper|RS: Oper)\] (?=examples?\b)/g, (_, tag) => names[tag] + '’s ')
+          .replace(/\b(GM|RW|RS)['’]s (?=examples?\b)/g, (_, tag) => names[tag === 'GM' ? tag : tag + ': Oper'] + '’s ');
+      }
+    }
+    if (!ja) return part;
+    // Avoid breaking compounds, pitch names and notation in quoted originals.
+    const term = supplement ? '(?:[A-Za-zÄÖÜäöüß]{2,}|p|f)' : '(?:p{1,5}|f{1,5}|mp|mf|sfz|fp)';
+    const jp = '[ぁ-んァ-ヶ一-龯々]';
+    return part.replace(new RegExp('(' + jp + ') *(?=' + term + '(?![a-zA-Z0-9]))', 'g'), '$1 ')
+      .replace(new RegExp('(?<![a-zA-Z0-9])(' + term + ') *(?=' + jp + ')', 'g'), '$1 ');
+  }
+  let result = '', end = 0;
+  for (const match of line.matchAll(protectedText)) {
+    const token = match[0], word = token.slice(1, -1);
+    // Supplements can also contain unlabeled transcriptions. Require prose around the quote.
+    const left = line.slice(0, match.index), right = line.slice(match.index + token.length);
+    const inProse = ja ? /[ぁ-んァ-ヶ一-龯々] *$/.test(left) || /^ *[ぁ-んァ-ヶ一-龯々]/.test(right)
+      : /\b(?:until|marking|instruction|direction|marked|example,)\s+$/i.test(left) || /^\s+(?:is|means|indicates)\b/.test(right);
+    const direction = /^['"]/.test(token) && /^[A-Za-zÄÖÜäöüß]+(?: [A-Za-zÄÖÜäöüß]+)*$/.test(word) &&
+      (supplement ? inProse : String(original || '').includes(token));
+    let before = prose(line.slice(end, match.index));
+    end = match.index + token.length;
+    if (direction && ja) {
+      before = before.replace(/([ぁ-んァ-ヶ一-龯々]) +$/, '$1');
+      end += (/^ +(?=[ぁ-んァ-ヶ一-龯々])/.exec(line.slice(end)) || [''])[0].length;
+    }
+    result += before + (direction ? (ja ? '「' + word + '」' : '“' + word + '”') : token);
+  }
+  return result + prose(line.slice(end));
+}
+
+function maintenanceTranslationStyle_(text, language, original) {
+  if (!['ja', 'en'].includes(language) || /[\r\n]/.test(text)) return text;
+  return maintenanceEditorialLine_(text, language, false, original);
+}
+
+function maintenanceNotesLayout_(text, language, protectedTokens) {
   const headings = /^【(?:一般的な意味|General meanings|音楽用語としての訳例|Examples in musical contexts|音楽用語としての意味|Musical meanings?|補足|Usage notes|参考資料|References|語義の参考資料|Lexical reference)】$/;
   const tags = /^\[(?:GM|RW: Oper|RS: Oper)\]$/;
   const music = /^【(?:音楽用語としての訳例|Examples in musical contexts)】$/;
@@ -68,6 +118,12 @@ function maintenanceNotesLayout_(text, language) {
     if (!line.trim() && !literal) { gap++; return; }
     if (!literal) {
       if (/^【[^】]+】$/.test(line)) section = line;
+      // Blank-fill translations must retain the source's protected tokens on revalidation.
+      if (/^【(?:補足|Usage notes|Additional notes|Notes)】$/.test(section) &&
+          !quoted[index + 1] && !/^【|^\[(?:GM|RW: Oper|RS: Oper)\]$/.test(line) &&
+          !(protectedTokens && protectedTokens.some(token => line.includes(token)))) {
+        line = maintenanceEditorialLine_(line, language, true);
+      }
       if (language === 'en' && music.test(section) && /^《[^《》]+》(?: (?:Op\. |WWV |TrV )[^《》]*)?$/.test(line) &&
           /^English: /.test(previous)) line = line.replace(/^《([^》]+)》(?: (.+))?$/, function (_, title, number) { return title + (number ? ', ' + number : ''); });
       const refs = /^【(?:参考資料|References|語義の参考資料|Lexical reference)】$/.test(section);
@@ -207,6 +263,7 @@ function maintenanceStyleReferenceTokens_(text) {
 }
 function maintenanceStyleRules_(tab, profile) {
   const common = [
+    '新しく書く訳・解説で譜面の語を引用する場合は和文「Langsam」，英文 “Langsam” とする．和文の強弱記号は「均一な pp で」のように前後の日本語との間を半角で空ける．独文原文と収録済みの訳例は維持する．',
     'APIはこの会話や現行シートを自動では知らない．ここに渡すルールと採用済みja/en例だけを様式の根拠にする．',
     '例は書式・粒度だけの見本．例の内容，登場人物，作品，出典，頁や解説を新項目へ流用しない．',
     '日本語の本文は「，」「．」．外国語原文・引用・URL・コード・譜例トークン・HTMLは機械的に変換しない．',
