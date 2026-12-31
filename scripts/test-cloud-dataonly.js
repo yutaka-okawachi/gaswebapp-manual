@@ -3,10 +3,26 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execute, validate } = require('./cloud/dataonly');
 const { matchDeployment, localManifest, start } = require('./cloud/runner');
-const { generate } = require('./cloud/generate');
-const { gasSourceFingerprint } = require('./sync/core');
+const { generate, metadataVersionOnly } = require('./cloud/generate');
+const { gasSourceFingerprint, sha256 } = require('./sync/core');
 const base = 'a'.repeat(40), candidate = 'b'.repeat(40);
 const id = 'aaaa1111-bbbb-cccc-dddd-123456789abc';
+
+test('a search page can only change the committed metadata version to the generated one', () => {
+    const old = '1'.repeat(12), next = '2'.repeat(12);
+    const page = '  <script src="js/score_metadata.js?v=' + old + '"></script>' + '\n<p>検索</p>\n';
+    const expected = page.replace(old, next);
+    const accepts = (before, after) => metadataVersionOnly(before, sha256(after), old, next);
+    assert(accepts(page, expected));
+    for (const other of [page, expected.trim(), expected.replace('検索', '変更'),
+        expected.replace(next, '3'.repeat(12)), expected.replace('js/', 'other/')]) {
+        assert(!accepts(page, other));
+    }
+    assert(!accepts(page + page, expected + page));
+    assert(!accepts('no script', 'no script'));
+    assert(!metadataVersionOnly(page, sha256(page), old, old));
+});
+
 function fixture() {
     const job = { id, base, sheet: 'owner-copy', run: '111' };
     const inbox = { schema: 1, id, sheet: job.sheet, mode: 'DataOnly', phase: 'pending', created: 1, expires: 900001 };

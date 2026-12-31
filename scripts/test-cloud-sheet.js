@@ -42,6 +42,44 @@ function setup() {
     f.c = c;
     return f;
 }
+function statusDialog(reply) {
+    const timers = [], elements = { publish: { hidden: true }, close: {}, status: {} };
+    let calls = 0;
+    const run = {
+        withFailureHandler(fn) { this.failure = fn; return this; },
+        withSuccessHandler(fn) { this.success = fn; return this; },
+        cloudDictionaryStatus() { this.success(reply(++calls)); }
+    };
+    const script = fs.readFileSync('src/cloud_sync_dialog.html', 'utf8').split('<script>')[1].split('</script>')[0];
+    vm.runInNewContext(script.replace('<?= ticket ?>', ''), {
+        document: { getElementById: key => elements[key] }, google: { script: { run } },
+        setTimeout: (fn, ms) => timers.push({ fn, ms })
+    });
+    while (timers.length && calls < 24) {
+        const timer = timers.shift();
+        assert.equal(timer.ms, calls < 4 ? 5000 : 20000);
+        timer.fn();
+    }
+    assert.equal(timers.length, 0);
+    assert(elements.publish.hidden);
+    return { calls, text: elements.status.textContent };
+}
+
+test('polling limit keeps the latest receipt and tells the owner how to check again', () => {
+    const result = statusDialog(n => ({ waiting: true, message: '受付 sample　確認中 ' + n }));
+    assert.equal(result.calls, 24);
+    assert.match(result.text, /自動照会を終了.*再送せず.*「同期結果を確認」を開き直して/);
+    assert(result.text.endsWith('受付 sample　確認中 24'));
+    const reopened = statusDialog(n => ({ waiting: n < 2, message: '受付 sample　完了' }));
+    assert.deepEqual(reopened, { calls: 2, text: '受付 sample　完了' });
+});
+
+test('a terminal response on the last poll needs no reopening instruction', () => {
+    for (const message of ['完了', '要対応', '変更はありません']) {
+        assert.deepEqual(statusDialog(n => ({ waiting: n < 24, message })), { calls: 24, text: message });
+    }
+});
+
 test('explicit one-use confirmation and result lookup', () => {
     const f = setup(), c = f.c;
     c.showCloudPublish();

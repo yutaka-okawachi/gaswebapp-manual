@@ -21,7 +21,12 @@
   function poll() {
     google.script.run.withFailureHandler(failed).withSuccessHandler(result => {
       statusLine.textContent = result.message;
-      if (result.waiting && ++polls < 24) setTimeout(poll, polls < 4 ? 5000 : 20000);
+      if (!result.waiting) return;
+      if (++polls < 24) {
+        setTimeout(poll, polls < 4 ? 5000 : 20000);
+      } else {
+        statusLine.textContent = 'この画面の自動照会を終了しました。再送せず、しばらくしてから「同期結果を確認」を開き直してください。\n\n最後の照会結果\n' + result.message;
+      }
     }).cloudDictionaryStatus();
   }
   closeButton.onclick = () => {

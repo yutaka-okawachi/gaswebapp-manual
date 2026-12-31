@@ -129,6 +129,28 @@ function exercise() {
     assert.equal(generate(next, requestId, Date.parse(date)).releaseId, updated.releaseId);
     assert.equal(git('status','--porcelain'), '');
     console.log('Synthetic bilingual build: unchanged, changed, unchanged. Modified paths: ' + files.length);
+
+    tables.synopsis[1][1] = tables.synopsis[1][1].replace('/view', '_revised/view');
+    const synopsis = capture();
+    const revised = generate(synopsis, requestId, Date.parse(date));
+    const pages = ['richard_wagner', 'richard_strauss'].map(name => 'mahler-search-app/' + name + '.html');
+    const metadata = 'mahler-search-app/js/score_metadata.js';
+    const diff = git('diff', '--cached', '--name-only').split('\n');
+    assert(diff.includes(metadata));
+    for (const page of pages) {
+        assert(diff.includes(page));
+        assert(fs.readFileSync(page, 'utf8').includes('score_metadata.js?v=' + revised.hashes[metadata].slice(0, 12)));
+    }
+    baseline();
+    assert.equal(generate(synopsis, requestId, Date.parse(date)).releaseId, revised.releaseId);
+    assert.equal(git('status','--porcelain'), '');
+
+    // A second legitimate PDF edit must not carry unrelated HTML along with it.
+    tables.synopsis[1][1] = tables.synopsis[1][1].replace('_revised/view', '_another/view');
+    fs.appendFileSync(pages[0], '\n<!-- unrelated fixture change -->\n');
+    assert.throws(() => generate(capture(), requestId, Date.parse(date)), /cloud check failed/);
+    assert.equal(git('diff', '--cached', '--name-only'), '');
+    console.log('Synopsis metadata refreshed, repeat unchanged, unrelated edit rejected.');
 }
 
 function run() {
