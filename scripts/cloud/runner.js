@@ -133,7 +133,9 @@ async function start(e) {
 if (require.main === module) {
     // No exception, generated text or third-party response reaches a public job log.
     console.log = console.info = console.warn = console.error = () => {};
-    start({ ...process.env }).then(() => process.stdout.write('DataOnly verified\n'),
-        () => { process.stderr.write('DataOnly stopped. Check the private ledger.\n'); process.exitCode = 1; });
+    start({ ...process.env }).then(phase => {
+        if (phase === 'reconfirm') throw Error('unpublished');
+        process.stdout.write('DataOnly verified\n');
+    }).catch(() => { process.stderr.write('DataOnly stopped. Check the private ledger.\n'); process.exitCode = 1; });
 }
 module.exports = { start, localManifest, matchDeployment };

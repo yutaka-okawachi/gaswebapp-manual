@@ -3,7 +3,7 @@ const { sha256 } = require('../sync/core');
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const sha = /^[0-9a-f]{40}$/;
 const digest = /^[0-9a-f]{64}$/;
-const terminal = ['complete', 'unchanged'];
+const terminal = ['complete', 'unchanged', 'reconfirm'];
 const phases = ['accepted', 'stored', 'review', 'push', 'dispatch', 'verifying', 'api', 'notifying', ...terminal];
 const check = condition => { if (!condition) throw Error('cloud check failed'); };
 const seal = value => ({ ...value, checksum: sha256(JSON.stringify(value)) });
@@ -48,15 +48,22 @@ async function execute(io, job) {
         s = next;
         confirmingWrite = false;
     }
+    async function closeUnpublished() {
+        check(await io.main() === base);
+        await save('reconfirm', { candidate: base, success: s.previous });
+        return s.phase;
+    }
     if (s.id !== id) {
         check(s.phase === 'empty' || (terminal.includes(s.phase) && s.sheet === sheet &&
             s.candidate === base && request.created > s.updated));
-        check(request.created <= io.now() && request.expires > io.now() && await io.main() === base);
+        check(request.created <= io.now() && await io.main() === base);
+        // Persist intent before the first read. An interrupted read cannot be repeated.
         await save('accepted', { started: io.now(), previous: s.success || null,
             notices: s.notices || null, attempts: 1 }, true);
     } else {
         check(s.sheet === sheet && s.base === base && s.run === run);
         if (terminal.includes(s.phase)) return s.phase;
+        if (s.phase === 'accepted') return closeUnpublished();
         await save(s.phase, { attempts: s.attempts + 1 });
     }
 
@@ -78,6 +85,7 @@ async function execute(io, job) {
         if (s.phase === 'accepted') {
             check(await io.main() === base && io.now() < request.expires);
             const source = await io.source();
+            check(io.now() < request.expires);
             const bytes = await io.acquire(id);
             check(Buffer.isBuffer(bytes) && bytes.length && await io.source() === source);
             const file = await io.store(bytes);
@@ -136,7 +144,10 @@ async function execute(io, job) {
         // Never persist exception text, URLs, response bodies or sheet contents.
         // A diagnostic write must not race a previously unconfirmed ledger change.
         if (!confirmingWrite) {
-            try { await save(s.phase, { issue: true }); } catch (_) { /* read back on resume */ }
+            try {
+                if (s.phase === 'accepted') await closeUnpublished();
+                else await save(s.phase, { issue: true });
+            } catch (_) { /* read back on resume */ }
         }
         throw Error('DataOnly stopped');
     }

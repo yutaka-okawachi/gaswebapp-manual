@@ -75,7 +75,50 @@ test('same tree skips both pushes and release, preserves previous receipt', asyn
     for (const key of ['review','push','dispatch']) assert.equal(f.count(key), 1);
     assert.equal(f.count('verify'), 2);
 });
-for (const step of ['store', 'build', 'review', 'push', 'dispatch', 'verify', 'api']) {
+for (const step of ['source', 'acquire', 'store', 'load']) {
+    test('stop before verified storage at ' + step + ' until a fresh confirmation', async () => {
+        const f = fixture();
+        await f.resume();
+        const success = f.ledger.success;
+        const next = key => {
+            f.job.id = f.inbox.id = id.replace('aaaa', key);
+            f.job.base = f.main;
+            f.inbox.created = f.clock++;
+            f.inbox.expires = f.inbox.created + 900000;
+        };
+        next('bbbb');
+        f.job.run = '222';
+        await assert.rejects(f.resume(step));
+        const reads = f.count('acquire');
+        f.data = Buffer.from('changed after interruption');
+        assert.equal(await f.resume(), 'reconfirm');
+        f.clock = f.inbox.expires + 1;
+        assert.equal(await f.resume(), 'reconfirm');
+        assert.equal(f.count('acquire'), reads);
+        assert.deepEqual(f.ledger.success, success);
+        assert.equal(f.count('build'), 1);
+        next('cccc');
+        f.job.run = '333';
+        assert.equal(await f.resume(), 'unchanged');
+        assert.deepEqual(f.ledger.previous, success);
+        assert.equal(f.ledger.success.input, sha256(f.data));
+        assert.equal(f.count('acquire'), reads + 1);
+    });
+}
+test('an expired first start closes without reading and accepts a new receipt', async () => {
+    const f = fixture();
+    f.clock = f.inbox.expires;
+    await assert.rejects(f.resume());
+    assert.equal(await f.resume(), 'reconfirm');
+    assert.equal(f.count('acquire'), 0);
+    f.job.id = f.inbox.id = id.replace('aaaa','bbbb');
+    f.job.run = '222';
+    f.inbox.created = f.clock++;
+    f.inbox.expires = f.inbox.created + 900000;
+    assert.equal(await f.resume(), 'complete');
+    assert.equal(f.count('dispatch'), 1);
+});
+for (const step of ['build', 'review', 'push', 'dispatch', 'verify', 'api']) {
     test('resume after interruption at ' + step, async () => {
         const f = fixture();
         await assert.rejects(f.resume(step));
@@ -83,7 +126,7 @@ for (const step of ['store', 'build', 'review', 'push', 'dispatch', 'verify', 'a
         assert.equal(await f.resume(), 'complete');
         assert.equal(f.count('push'), 1);
         assert.equal(f.count('dispatch'), 1);
-        if (step !== 'store') assert.equal(f.count('acquire'), 1);
+        assert.equal(f.count('acquire'), 1);
         if (step === 'api') assert.equal(f.count('verify'), 1);
     });
 }
@@ -103,7 +146,15 @@ for (const phase of ['accepted', 'stored', 'review', 'push', 'dispatch', 'dispat
             assert(uncertain);
             assert.equal(f.calls.at(-1), 'write');
             f.io.write = write;
-            if (applied && phase === 'dispatch-intent') {
+            if ((applied && phase === 'accepted') || (!applied && phase === 'stored')) {
+                const reads = f.count('acquire');
+                f.clock = f.inbox.expires + 1;
+                assert.equal(await f.resume(), 'reconfirm');
+                assert.equal(f.count('acquire'), reads);
+                assert.equal(f.count('push') + f.count('dispatch'), 0);
+                validate(f.ledger);
+                return;
+            } else if (applied && phase === 'dispatch-intent') {
                 await assert.rejects(f.resume());
                 assert.equal(f.count('dispatch'), 0);
                 assert.equal(f.ledger.phase, 'dispatch');

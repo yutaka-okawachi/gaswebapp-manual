@@ -35,13 +35,100 @@ function setup() {
             assert.equal(options.followRedirects, false);
             f.sent++;
             if (f.timeout) throw Error('private detail');
-            return { getResponseCode: () => 204 };
+            return { getResponseCode: () => f.code || 204 };
         } }
     });
     vm.runInContext(fs.readFileSync('src/cloud_sync.js','utf8'), c);
     f.c = c;
     return f;
 }
+for (const [code, advice] of [[401, /トークン.*Google の再認証は不要/], [403, /起動権限/], [429, /利用制限/]]) {
+    test('confirmed refusal ' + code + ' gives specific guidance and requires fresh consent', () => {
+        const f = setup(), c = f.c;
+        f.code = code;
+        for (let i = 0; i < 2; i++) {
+            c.showCloudPublish();
+            const ticket = f.ticket;
+            const response = c.submitCloudDictionary(ticket, true);
+            assert.match(response.unsent, advice);
+            assert.equal(c.cloudDictionaryStatus().message, response.unsent);
+            assert.equal(c.cloudDictionaryStatus().waiting, false);
+            assert.throws(() => c.submitCloudDictionary(ticket, true));
+            assert.equal(f.sent, i + 1);
+        }
+        const old = f.inbox.id;
+        f.code = 204;
+        c.showCloudPublish();
+        c.submitCloudDictionary(f.ticket, true);
+        assert.notEqual(f.inbox.id, old);
+        assert.equal(f.sent, 3);
+        assert(c.cloudDictionaryStatus().waiting);
+    });
+}
+for (const stage of ['before', 'after', 'readback']) {
+    test('Drive interruption ' + stage + ' cannot send or permanently block a new confirmation', () => {
+        const f = setup(), c = f.c;
+        c.showCloudPublish();
+        c.submitCloudDictionary(f.ticket, true);
+        f.ledger = { ...f.inbox, phase: 'complete', updated: Date.now() };
+        const get = c.DriveApp.getFileById;
+        c.DriveApp.getFileById = key => {
+            const file = get(key), write = file.setContent;
+            if (key === 'inbox') file.setContent = data => {
+                if (stage !== 'before') write(data);
+                if (stage === 'readback') c.DriveApp.getFileById = () => { throw Error(); };
+                else throw Error();
+            };
+            return file;
+        };
+        c.showCloudPublish();
+        assert.match(c.submitCloudDictionary(f.ticket, true).unsent, /Drive/);
+        c.DriveApp.getFileById = get;
+        assert.equal(f.sent, 1);
+        assert.match(c.cloudDictionaryStatus().message, /Drive/);
+        c.showCloudPublish();
+        c.submitCloudDictionary(f.ticket, true);
+        assert.equal(f.sent, 2);
+        assert(c.cloudDictionaryStatus().waiting);
+    });
+}
+test('refusal never unlocks a changed receipt or a different ledger', () => {
+    for (const change of [f => f.inbox.created++, f => f.ledger.phase = 'accepted',
+        f => f.ledger.generation++, f => f.user.CLOUD_PENDING = randomUUID()]) {
+        const f = setup(), c = f.c;
+        c.showCloudPublish();
+        f.code = 401;
+        c.submitCloudDictionary(f.ticket, true);
+        change(f);
+        c.showCloudPublish();
+        assert.equal(f.ticket, '');
+        assert.equal(f.sent, 1);
+    }
+});
+test('an unknown outcome stays locked even after expiry', () => {
+    for (const code of [500, 503, 0]) {
+        const f = setup(), c = f.c;
+        f.code = code;
+        f.timeout = !code;
+        c.showCloudPublish();
+        assert.throws(() => c.submitCloudDictionary(f.ticket, true));
+        c.Date = class extends Date { static now() { return f.inbox.expires + 1; } };
+        assert.match(c.cloudDictionaryStatus().message, /期限切れ.*再送せず/);
+        c.showCloudPublish();
+        assert.equal(f.ticket, '');
+        assert.equal(f.sent, 1);
+    }
+});
+test('an unpublished closure allows a new request with a new id', () => {
+    const f = setup(), c = f.c;
+    c.showCloudPublish();
+    c.submitCloudDictionary(f.ticket, true);
+    f.ledger = { ...f.inbox, phase: 'reconfirm', updated: Date.now() };
+    assert.match(c.cloudDictionaryStatus().message, /公開せず.*新しく/);
+    c.showCloudPublish();
+    c.submitCloudDictionary(f.ticket, true);
+    assert.notEqual(f.inbox.id, f.ledger.id);
+});
 function statusDialog(reply) {
     const timers = [], elements = { publish: { hidden: true }, close: {}, status: {} };
     let calls = 0;

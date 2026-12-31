@@ -39,11 +39,28 @@ function cloudRead_(c) {
   const read = id => JSON.parse(c.file(id).getBlob().getDataAsString('UTF-8'));
   const request = read(c.inbox), state = read(c.ledger);
   const latest = c.user.getProperty('CLOUD_PENDING');
-  const initial = request.phase === 'empty' && state.phase === 'empty' && !latest && state.generation === 0;
-  const done = ['complete', 'unchanged'].includes(state.phase) && state.id === request.id &&
-    state.id === latest && state.sheet === c.id && request.sheet === c.id;
   cloudRequire_(request.schema === 1 && state.schema === 1);
-  return { ready: initial || done, request, state, latest };
+  const empty = state.phase === 'empty' && state.generation === 0;
+  const terminal = ['complete', 'unchanged', 'reconfirm'].includes(state.phase) && state.sheet === c.id;
+  const initial = request.phase === 'empty' && empty && !latest;
+  const done = terminal && latest && state.id === latest && request.id === latest && request.sheet === c.id;
+  const note = JSON.parse(c.user.getProperty('CLOUD_NOT_SENT') || '{}');
+  const ledger = JSON.stringify([state.id, state.generation, state.phase, state.checksum]);
+  const receipt = JSON.stringify(request);
+  const reason = latest && note.id === latest && note.sheet === c.id && note.inbox === c.inbox &&
+    note.ledger === ledger && (empty || terminal) && (receipt === note.before || receipt === note.after) &&
+    [401, 403, 429, 'drive'].includes(note.reason) ? note.reason : null;
+  return { ready: Boolean(initial || done || reason), request, state, latest, reason, ledger, receipt };
+}
+
+function cloudNotSent_(reason) {
+  const help = {
+    drive: '受付の保存を確認できず、起動依頼を送りませんでした。Drive の状態を確認してください。',
+    401: 'GitHub が起動用の認証を拒否しました。起動用トークンと有効期限を更新してください。Google の再認証は不要です。',
+    403: 'GitHub が起動を拒否しました。起動権限と利用制限を確認してください。',
+    429: 'GitHub の利用制限に達しました。制限が解除されるまでお待ちください。'
+  };
+  return '今回は未送信です。' + help[reason] + '解決後に改めて公開内容を確認してください。';
 }
 
 function cloudExpiry_(user) {
@@ -98,7 +115,8 @@ function submitCloudDictionary(ticket, confirm) {
   try {
     const c = cloudContext_();
     const id = Utilities.getUuid();
-    if (confirm === true) cloudRequire_(cloudRead_(c).ready);
+    const prior = confirm === true && cloudRead_(c);
+    if (confirm === true) cloudRequire_(prior.ready);
     const blocked = cloudLocked_(() => {
       const saved = JSON.parse(c.user.getProperty('CLOUD_CONFIRM') || '{}');
       cloudRequire_(typeof ticket === 'string' && ticket && saved.nonce === ticket &&
@@ -106,6 +124,7 @@ function submitCloudDictionary(ticket, confirm) {
         saved.previous === c.user.getProperty('CLOUD_PENDING'));
       c.user.deleteProperty('CLOUD_CONFIRM');
       if (confirm === true) {
+        cloudRequire_(prior.latest === saved.previous);
         const auth = cloudExpiry_(c.user);
         if (auth.unsent) {
           c.user.setProperty('CLOUD_UNSENT', saved.previous || 'initial');
@@ -120,15 +139,28 @@ function submitCloudDictionary(ticket, confirm) {
     const now = Date.now();
     const request = { schema: 1, mode: 'DataOnly', phase: 'pending', id, sheet: c.id,
       created: now, expires: now + 15 * 60000 };
-    c.file(c.inbox).setContent(JSON.stringify(request));
-    const check = cloudRead_(cloudContext_());
-    cloudRequire_(check.latest === id && JSON.stringify(check.request) === JSON.stringify(request));
+    const after = JSON.stringify(request);
+    const notSent = reason => cloudLocked_(() => {
+      cloudRequire_(id === c.user.getProperty('CLOUD_PENDING'));
+      c.user.setProperty('CLOUD_NOT_SENT', JSON.stringify({ id, sheet: c.id, inbox: c.inbox,
+        ledger: prior.ledger, before: prior.receipt, after, reason }));
+      return { unsent: cloudNotSent_(reason) };
+    });
+    try {
+      c.file(c.inbox).setContent(after);
+      const check = cloudRead_(cloudContext_());
+      cloudRequire_(check.latest === id && check.receipt === after && check.ledger === prior.ledger);
+      c.user.deleteProperty('CLOUD_NOT_SENT');
+    } catch (_) { return notSent('drive'); }
+    // An exception during POST leaves the result unknown. Never unlock on a timeout.
     const res = UrlFetchApp.fetch(
       'https://api.github.com/repos/yutaka-okawachi/gaswebapp-manual/actions/workflows/cloud-dataonly.yml/dispatches',
       { method: 'post', followRedirects: false, muteHttpExceptions: true, contentType: 'application/json',
         headers: { Authorization: 'Bearer ' + c.user.getProperty('CLOUD_DISPATCH') },
         payload: JSON.stringify({ ref: 'main', inputs: { request: id } }) });
-    cloudRequire_([200, 204].includes(res.getResponseCode()));
+    const code = res.getResponseCode();
+    if ([401, 403, 429].includes(code)) return notSent(code);
+    cloudRequire_([200, 204].includes(code));
     return '依頼を送信しました。画面は閉じて構いません。';
   } catch (_) { throw Error('受付未確認です。再送せず「同期結果を確認」を開いてください。'); }
 }
@@ -136,9 +168,10 @@ function submitCloudDictionary(ticket, confirm) {
 function cloudDictionaryStatus() {
   try {
     const c = cloudContext_();
-    const { request, state, latest, ready } = cloudRead_(c);
+    const { request, state, latest, ready, reason } = cloudRead_(c);
     const unsent = ready && c.user.getProperty('CLOUD_UNSENT') === (latest || 'initial');
     const prefix = unsent ? (cloudExpiry_(c.user).unsent || '直前の操作では送信していません。') + '\n' : '';
+    if (reason) return { waiting: false, message: prefix + cloudNotSent_(reason) };
     if (!latest && ready) return { message: prefix + 'まだ同期していません。' };
     cloudRequire_(latest && latest === request.id && request.sheet === c.id);
     const number = prefix + (unsent ? '前回の結果　' : '') + '受付 ' + latest.slice(0, 8) + '　';
@@ -150,6 +183,7 @@ function cloudDictionaryStatus() {
     const labels = { accepted: '取得中', stored: '生成中', review: '候補を検査中', push: '反映を確認中',
       dispatch: '配信を照会中', verifying: '配信を確認中', api: '公開内容を確認済み・APIを確認中',
       notifying: '公開とAPI検査は完了しました。検索エンジンへの通知を確認中です。',
+      reconfirm: '入力を確定できず、公開せずに終了しました。最新の内容を確認し、新しく公開を依頼してください。',
       complete: '公開と検査が完了しました。', unchanged: '変更はありません。再公開していません。' };
     cloudRequire_(Object.prototype.hasOwnProperty.call(labels, state.phase));
     const issue = state.issue || (!ready && Date.now() - state.updated > 90 * 60000);
