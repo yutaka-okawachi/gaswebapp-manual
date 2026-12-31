@@ -129,6 +129,36 @@ test('an unpublished closure allows a new request with a new id', () => {
     c.submitCloudDictionary(f.ticket, true);
     assert.notEqual(f.inbox.id, f.ledger.id);
 });
+test('only confirmed Pages results use the published version label', () => {
+    const f = setup(), c = f.c;
+    c.showCloudPublish();
+    c.submitCloudDictionary(f.ticket, true);
+    for (const phase of ['review', 'push', 'dispatch', 'verifying', 'api', 'notifying', 'complete', 'unchanged']) {
+        f.ledger = { ...f.inbox, phase, release: 'a'.repeat(64), updated: Date.now() };
+        const { message } = c.cloudDictionaryStatus();
+        const published = ['api', 'notifying', 'complete', 'unchanged'].includes(phase);
+        assert.equal(message.includes('公開版 aaaaaaaaaa'), published);
+        assert.equal(message.includes('候補版 aaaaaaaaaa'), !published);
+    }
+});
+test('Google guidance distinguishes service, permission, temporary failure and version drift', () => {
+    const f = setup(), c = f.c;
+    c.showCloudPublish();
+    c.submitCloudDictionary(f.ticket, true);
+    for (const [problem, advice] of [['gasConsent', /GAS読取り用.*再認証/], ['driveConsent', /Drive保存用.*再認証/],
+        ['gasAccess', /アクセス権/], ['gasVersion', /GASの版/], ['gasTemporary', /一時的/],
+        ['gasLimit', /利用制限/], ['gasSettings', /接続設定/], ['private marker', /公開せず/]]) {
+        f.ledger = { ...f.inbox, phase: 'reconfirm', problem, updated: Date.now() };
+        const { message } = c.cloudDictionaryStatus();
+        assert.match(message, advice);
+        assert(!message.includes('private marker'));
+        assert.equal(message.includes('再認証'), problem.endsWith('Consent'));
+    }
+    f.ledger = { ...f.inbox, phase: 'review', issue: true, problem: 'gasVersion', updated: Date.now() };
+    assert.match(c.cloudDictionaryStatus().message, /GASの版.*再送せず/);
+    c.showCloudPublish();
+    assert.equal(f.ticket, '');
+});
 function statusDialog(reply) {
     const timers = [], elements = { publish: { hidden: true }, close: {}, status: {} };
     let calls = 0;

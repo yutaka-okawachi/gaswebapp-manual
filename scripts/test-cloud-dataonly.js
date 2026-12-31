@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { execute, validate } = require('./cloud/dataonly');
+const { execute, validate, seal, CloudProblem } = require('./cloud/dataonly');
 const { matchDeployment, localManifest, start } = require('./cloud/runner');
 const { generate, metadataVersionOnly } = require('./cloud/generate');
 const { gasSourceFingerprint, sha256 } = require('./sync/core');
@@ -61,7 +61,7 @@ test('same release is never published twice, even after a delayed duplicate', as
     f.job.run = '222';
     await assert.rejects(f.resume());
 });
-test('same tree skips both pushes and release, preserves previous receipt', async () => {
+test('same tree skips both pushes and release without inventing a second version', async () => {
     const f = fixture();
     await f.resume();
     const success = f.ledger.success;
@@ -71,7 +71,9 @@ test('same tree skips both pushes and release, preserves previous receipt', asyn
     f.inbox.expires = f.inbox.created + 900000;
     f.job.base = f.main;
     assert.equal(await f.resume(), 'unchanged');
-    assert.deepEqual(f.ledger.previous, success);
+    assert.equal(f.ledger.previous, null);
+    assert.equal(f.ledger.success.release, success.release);
+    assert.equal(f.ledger.success.id, f.job.id);
     for (const key of ['review','push','dispatch']) assert.equal(f.count(key), 1);
     assert.equal(f.count('verify'), 2);
 });
@@ -100,11 +102,90 @@ for (const step of ['source', 'acquire', 'store', 'load']) {
         next('cccc');
         f.job.run = '333';
         assert.equal(await f.resume(), 'unchanged');
-        assert.deepEqual(f.ledger.previous, success);
+        assert.equal(f.ledger.previous, null);
+        assert.equal(f.ledger.success.release, success.release);
         assert.equal(f.ledger.success.input, sha256(f.data));
         assert.equal(f.count('acquire'), reads + 1);
     });
 }
+test('retain two distinct releases across interruptions, no-ops and a later promotion', async () => {
+    const f = fixture(), build = f.io.build;
+    let release = '1';
+    f.io.build = () => ({ ...build(), release: release.repeat(64) });
+    f.io.store = () => 'file-' + f.job.run;
+    const next = key => {
+        f.job.id = f.inbox.id = id.replace('aaaa', key);
+        f.job.base = f.main;
+        f.job.run = String(Number(f.job.run) + 1);
+        f.inbox.created = f.clock++;
+        f.inbox.expires = f.inbox.created + 900000;
+    };
+    await f.resume();
+    const first = f.ledger.success;
+    next('bbbb');
+    release = '2';
+    f.candidate = 'c'.repeat(40);
+    await f.resume();
+    assert.deepEqual(f.ledger.previous, first);
+    const second = f.ledger.success;
+    for (const key of ['cccc', 'dddd']) {
+        next(key);
+        await assert.rejects(f.resume('store'));
+        assert.equal(await f.resume(), 'reconfirm');
+        assert.deepEqual(f.ledger.success, second);
+        assert.deepEqual(f.ledger.previous, first);
+    }
+    for (const key of ['eeee', 'ffff']) {
+        next(key);
+        assert.equal(await f.resume(), 'unchanged');
+        assert.equal(f.ledger.success.release, second.release);
+        assert.deepEqual(f.ledger.previous, first);
+    }
+    const last = f.ledger.success;
+    next('abcd');
+    release = '3';
+    f.candidate = 'd'.repeat(40);
+    await assert.rejects(f.resume('api'));
+    assert.deepEqual(f.ledger.success, last);
+    assert.deepEqual(f.ledger.previous, first);
+    assert.equal(await f.resume(), 'complete');
+    assert.deepEqual(f.ledger.previous, last);
+    assert.equal(f.ledger.success.release, release.repeat(64));
+    assert.equal(f.count('dispatch'), 3);
+});
+test('old accepted ledger with only previous can still close without losing it', async () => {
+    const f = fixture(), prior = { file: 'older', release: '1'.repeat(64) };
+    f.ledger = seal({ schema: 1, mode: 'DataOnly', generation: 1, phase: 'accepted', ...f.job, previous: prior });
+    assert.equal(await f.resume(), 'reconfirm');
+    assert.deepEqual(f.ledger.success, prior);
+    assert.equal(f.ledger.previous, null);
+});
+test('carry only known diagnostics and clear them after safe recovery', async () => {
+    const f = fixture(), source = f.io.source;
+    await assert.rejects(f.resume('build'));
+    f.io.source = () => { throw new CloudProblem('gasConsent'); };
+    await assert.rejects(f.resume());
+    assert.equal(f.ledger.problem, 'gasConsent');
+    assert.equal(f.ledger.phase, 'stored');
+    assert.equal(f.ledger.issue, true);
+    f.io.source = source;
+    assert.equal(await f.resume(), 'complete');
+    assert.equal(f.ledger.problem, null);
+    assert.equal(f.count('acquire'), 1);
+    const other = fixture();
+    other.io.source = () => { throw Object.assign(Error('private marker'), { code: 'private marker' }); };
+    await assert.rejects(other.resume());
+    assert(!JSON.stringify(other.ledger).includes('private marker'));
+    assert.equal(other.ledger.problem, null);
+});
+test('a changed source after export receives a version-specific closure', async () => {
+    const f = fixture();
+    f.io.source = () => f.count('acquire') ? 'changed' : 'original';
+    await assert.rejects(f.resume());
+    assert.equal(f.ledger.problem, 'gasVersion');
+    assert.equal(await f.resume(), 'reconfirm');
+    assert.equal(f.count('store'), 0);
+});
 test('an expired first start closes without reading and accepts a new receipt', async () => {
     const f = fixture();
     f.clock = f.inbox.expires;

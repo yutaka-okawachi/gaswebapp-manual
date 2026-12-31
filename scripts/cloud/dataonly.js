@@ -8,6 +8,22 @@ const phases = ['accepted', 'stored', 'review', 'push', 'dispatch', 'verifying',
 const check = condition => { if (!condition) throw Error('cloud check failed'); };
 const seal = value => ({ ...value, checksum: sha256(JSON.stringify(value)) });
 
+class CloudProblem extends Error {
+    constructor(code) {
+        super('Cloud operation stopped');
+        check(/^(?:gas|drive)(?:Consent|Access|Temporary|Limit|Settings)$|^gasVersion$/.test(code));
+        this.code = code;
+    }
+}
+
+// Older in-flight records kept the latest success in previous alone.
+function history(state, next) {
+    const latest = state.success || state.previous || null;
+    const success = next || latest;
+    const previous = [latest, state.previous].find(item => item && item.release !== success.release);
+    return { success, previous: previous || null };
+}
+
 function validate(record) {
     check(record.schema === 1 && Number.isSafeInteger(record.generation));
     if (record.generation === 0) {
@@ -40,7 +56,7 @@ async function execute(io, job) {
         await current();
         const { checksum, ...prior } = s;
         const next = seal({ ...(fresh ? {} : prior), schema: 1, mode: 'DataOnly', id, sheet, run,
-            base, phase, generation: s.generation + 1, updated: io.now(), issue: false, ...change });
+            base, phase, generation: s.generation + 1, updated: io.now(), issue: false, problem: null, ...change });
         validate(next);
         confirmingWrite = true;
         await io.write(next);
@@ -48,9 +64,9 @@ async function execute(io, job) {
         s = next;
         confirmingWrite = false;
     }
-    async function closeUnpublished() {
+    async function closeUnpublished(problem = null) {
         check(await io.main() === base);
-        await save('reconfirm', { candidate: base, success: s.previous });
+        await save('reconfirm', { candidate: base, ...history(s), problem });
         return s.phase;
     }
     if (s.id !== id) {
@@ -58,7 +74,7 @@ async function execute(io, job) {
             s.candidate === base && request.created > s.updated));
         check(request.created <= io.now() && await io.main() === base);
         // Persist intent before the first read. An interrupted read cannot be repeated.
-        await save('accepted', { started: io.now(), previous: s.success || null,
+        await save('accepted', { started: io.now(), ...history(s),
             notices: s.notices || null, attempts: 1 }, true);
     } else {
         check(s.sheet === sheet && s.base === base && s.run === run);
@@ -67,9 +83,13 @@ async function execute(io, job) {
         await save(s.phase, { attempts: s.attempts + 1 });
     }
 
+    async function checkSource(expected) {
+        if (await io.source() !== expected) throw new CloudProblem('gasVersion');
+    }
     async function guard(expected) {
         await current();
-        check(await io.main() === expected && await io.source() === s.source);
+        check(await io.main() === expected);
+        await checkSource(s.source);
     }
     async function finishNotices() {
         await guard(s.candidate);
@@ -87,7 +107,8 @@ async function execute(io, job) {
             const source = await io.source();
             check(io.now() < request.expires);
             const bytes = await io.acquire(id);
-            check(Buffer.isBuffer(bytes) && bytes.length && await io.source() === source);
+            check(Buffer.isBuffer(bytes) && bytes.length);
+            await checkSource(source);
             const file = await io.store(bytes);
             const input = sha256(bytes);
             check(sha256(await io.load(file)) === input);
@@ -136,20 +157,21 @@ async function execute(io, job) {
         await io.api();
         await guard(candidate);
         await save('notifying', {
-            apiVerified: io.now(), success: { file: s.file, input: s.input, size: s.size,
-                acquired: s.acquired, candidate, release, policy, source: s.source }
+            apiVerified: io.now(), ...history(s, { id, file: s.file, input: s.input, size: s.size,
+                acquired: s.acquired, candidate, release, policy, source: s.source })
         });
         return await finishNotices();
-    } catch (_) {
+    } catch (error) {
         // Never persist exception text, URLs, response bodies or sheet contents.
         // A diagnostic write must not race a previously unconfirmed ledger change.
         if (!confirmingWrite) {
             try {
-                if (s.phase === 'accepted') await closeUnpublished();
-                else await save(s.phase, { issue: true });
+                const problem = error instanceof CloudProblem ? error.code : null;
+                if (s.phase === 'accepted') await closeUnpublished(problem);
+                else await save(s.phase, { issue: true, problem });
             } catch (_) { /* read back on resume */ }
         }
         throw Error('DataOnly stopped');
     }
 }
-module.exports = { check, execute, seal, validate };
+module.exports = { check, execute, seal, validate, CloudProblem };

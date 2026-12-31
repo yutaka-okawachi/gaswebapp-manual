@@ -79,6 +79,59 @@ test('only the observed ledger generation can advance', async () => {
     await f.io.write({ step: 2 });
     assert.deepEqual(await f.io.read(), { step: 2 });
 });
+test('renew once after a transient failure without replaying a write', async () => {
+    const auth = JSON.stringify({client_id: 'test', client_secret: 'test', refresh_token: 'test'});
+    for (const lost of [false, true]) {
+        let calls = 0;
+        const waits = [];
+        const token = await renew(auth, 'store', async () => {
+            if (++calls === 1) {
+                if (lost) throw Error('connection lost');
+                return new Response(null, { status: 503 });
+            }
+            return Response.json({ scope: 'https://www.googleapis.com/auth/drive.file',
+                token_type: 'Bearer', expires_in: 3600, access_token: 'test' });
+        }, ms => waits.push(ms));
+        assert.equal(token.access_token, 'test');
+        assert.equal(calls, 2);
+        assert.deepEqual(waits, [1000]);
+    }
+});
+for (const [status, detail, code, calls] of [
+    [400, { error: 'invalid_grant' }, 'gasConsent', 1],
+    [401, { error: 'invalid_client' }, 'gasSettings', 1],
+    [429, {}, 'gasLimit', 1], [503, {}, 'gasTemporary', 2],
+    [503, { wait: true }, 'gasTemporary', 1],
+    [200, { scope: 'partial', token_type: 'Bearer', expires_in: 3600, access_token: 'test' }, 'gasAccess', 1]
+]) {
+    test('safe Google reason ' + code + ' after ' + calls + ' attempt(s)', async () => {
+        const auth = JSON.stringify({client_id: 'test', client_secret: 'test', refresh_token: 'test'});
+        let attempts = 0;
+        await assert.rejects(renew(auth, 'gas', async () => {
+            attempts++;
+            return Response.json({ ...detail, error_description: 'private marker' }, {
+                status, headers: detail.wait ? { 'Retry-After': '120' } : {}
+            });
+        }, () => {}), err => err.code === code && !err.message.includes('private marker'));
+        assert.equal(attempts, calls);
+    });
+}
+test('retain the Drive consent reason if renewal fails during upload', async () => {
+    const auth = JSON.stringify({client_id: 'test', client_secret: 'test', refresh_token: 'test'});
+    let calls = 0, uploads = 0;
+    const io = storage({ folder, inbox, ledger, owner }, async () => {
+        if (++calls < 3) return { access_token: 'test' };
+        return renew(auth, 'store', async () => Response.json({ error: 'invalid_grant' }, { status: 400 }));
+    }, async (url, options) => {
+        if (options.method === 'GET') return Response.json({ id: folder, shared: false, ownedByMe: true,
+            trashed: false, owners: [{ emailAddress: owner }], version: '1', mimeType: 'application/vnd.google-apps.folder' });
+        if (options.method === 'PUT') uploads++;
+        return new Response(null, { headers: { location: 'https://www.googleapis.com/upload/drive/v3/files?upload_id=test' } });
+    });
+    await assert.rejects(io.store(Buffer.from('fixture')), { code: 'driveConsent' });
+    assert.equal(uploads, 0);
+    assert.equal(calls, 3);
+});
 test('refuse broader Drive scope', async () => {
     const auth = JSON.stringify({client_id: 'test', client_secret: 'test', refresh_token: 'test'});
     const reply = scope => async () => Response.json({ scope: 'https://www.googleapis.com/auth/' + scope,

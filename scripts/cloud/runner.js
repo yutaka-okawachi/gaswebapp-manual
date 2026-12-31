@@ -1,6 +1,6 @@
 'use strict';
 const fs = require('node:fs');
-const { check, execute } = require('./dataonly');
+const { check, execute, CloudProblem } = require('./dataonly');
 const { storage, renew } = require('./drive');
 const { delay, git, run, sha256, request, gasSourceFingerprint } = require('../sync/core');
 const head = require('../sync/gas-head');
@@ -79,13 +79,25 @@ async function start(e) {
         ...drive, now: Date.now,
         main: async () => (await query('/git/ref/heads/main')).object.sha,
         source: async () => {
-            const r = await head.readRemote(settings, e.SCRIPT_PROJECT, { credentials: await auth() });
-            check(JSON.stringify(local) === JSON.stringify(r.files) && JSON.stringify(local) === JSON.stringify(r.published));
+            const credentials = await auth();
+            let r;
+            try {
+                r = await head.readRemote(settings, e.SCRIPT_PROJECT, { credentials });
+            } catch (error) {
+                const status = error.gasStatus;
+                if (status === 429) throw new CloudProblem('gasLimit');
+                if ([401, 403].includes(status)) throw new CloudProblem('gasAccess');
+                if (status === 0 || status === 408 || status >= 500) throw new CloudProblem('gasTemporary');
+                throw new CloudProblem('gasSettings');
+            }
+            if (JSON.stringify(local) !== JSON.stringify(r.files) || JSON.stringify(local) !== JSON.stringify(r.published))
+                throw new CloudProblem('gasVersion');
             return [r.version, r.deploymentHash, gasSourceFingerprint(), sha256(JSON.stringify(local))].join('/');
         },
         acquire: async requestId => {
             const result = await gas.call(settings, 'exportSnapshot', { requestId, includeEnglish: true, expectedSheet: sheet });
-            check(result.sourceHash === gasSourceFingerprint() && result.requestId === requestId);
+            if (result.sourceHash !== gasSourceFingerprint()) throw new CloudProblem('gasVersion');
+            check(result.requestId === requestId);
             return Buffer.from(JSON.stringify(result));
         },
         build: (input, state) => {

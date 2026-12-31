@@ -165,6 +165,22 @@ function submitCloudDictionary(ticket, confirm) {
   } catch (_) { throw Error('受付未確認です。再送せず「同期結果を確認」を開いてください。'); }
 }
 
+function cloudProblemHelp_(code) {
+  if (code === 'gasVersion') return 'GASの版が一致しません。管理者が編集版・固定公開版と同期元の版を照合してください。';
+  if (typeof code !== 'string') return '';
+  const match = /^(gas|drive)(Consent|Access|Temporary|Limit|Settings)$/.exec(code);
+  if (!match) return '';
+  const target = match[1] === 'gas' ? 'GAS読取り用' : 'Drive保存用';
+  const help = {
+    Consent: 'のGoogle認証が失効しました。この連携だけを再認証してください。',
+    Access: 'のGoogleアクセス権を確認できません。管理者が対象と権限を確認してください。',
+    Temporary: 'のGoogle接続で一時的な障害が発生しました。しばらくお待ちください。',
+    Limit: 'のGoogle利用制限に達しました。制限が解除されるまでお待ちください。',
+    Settings: 'のGoogle連携を確認できません。管理者が接続設定を確認してください。'
+  };
+  return target + help[match[2]];
+}
+
 function cloudDictionaryStatus() {
   try {
     const c = cloudContext_();
@@ -180,19 +196,24 @@ function cloudDictionaryStatus() {
       return { waiting, message: number + (waiting ? '受付を確認中です。' : '受付期限切れです。再送せず管理者に確認してください。') };
     }
     cloudRequire_(state.sheet === c.id);
+    const help = cloudProblemHelp_(state.problem);
     const labels = { accepted: '取得中', stored: '生成中', review: '候補を検査中', push: '反映を確認中',
       dispatch: '配信を照会中', verifying: '配信を確認中', api: '公開内容を確認済み・APIを確認中',
       notifying: '公開とAPI検査は完了しました。検索エンジンへの通知を確認中です。',
-      reconfirm: '入力を確定できず、公開せずに終了しました。最新の内容を確認し、新しく公開を依頼してください。',
+      reconfirm: '入力を確定できず、公開せずに終了しました。' + (help ? '\n' + help + '\n解決後に' : '') +
+        '最新の内容を確認し、新しく公開を依頼してください。',
       complete: '公開と検査が完了しました。', unchanged: '変更はありません。再公開していません。' };
     cloudRequire_(Object.prototype.hasOwnProperty.call(labels, state.phase));
     const issue = state.issue || (!ready && Date.now() - state.updated > 90 * 60000);
-    const version = /^[0-9a-f]{64}$/.test(state.release) ? '　公開版 ' + state.release.slice(0, 10) : '';
+    const verified = ['api', 'notifying', 'complete', 'unchanged'].includes(state.phase);
+    const candidate = ['review', 'push', 'dispatch', 'verifying'].includes(state.phase);
+    const version = (verified || candidate) && typeof state.release === 'string' && /^[0-9a-f]{64}$/.test(state.release)
+      ? (verified ? '　公開版 ' : '　候補版 ') + state.release.slice(0, 10) : '';
     const date = new Date(state.updated).toISOString();
     const notices = state.notices || {};
     const extra = (notices.held || (ready && notices.sending) ? '\n検索エンジンへの通知に受付未確認分があります。自動再送せず保留します。' : '') +
       (ready && notices.pending > (notices.sending || 0) ? '\n検索エンジンへの通知は一部保留中です。次回以降の同期で確認します。' : '');
     return { waiting: !ready && !issue, message: number + labels[state.phase] + version + '\n' + date + extra +
-      (issue ? '\n要対応。再送せず管理者に確認してください。' : '') };
+      (issue ? '\n要対応。' + help + '再送せず管理者に確認してください。' : '') };
   } catch (_) { throw Error('同期状態を確認できません。再送しないでください。'); }
 }

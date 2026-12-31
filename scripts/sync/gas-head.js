@@ -133,7 +133,7 @@ async function readRemote(settings, scriptId, options = {}) {
                 const code = ['ENOTFOUND','ETIMEDOUT','ECONNRESET','ECONNREFUSED','UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code) ? error.cause.code : '';
                 const timeout = error.name === 'TimeoutError' || error.name === 'AbortError';
                 if ((code || timeout) && attempt + 1 < waits.length) continue;
-                throw failure(timeout ? '接続タイムアウト' : code ? '接続 '+code : '接続または応答エラー');
+                throw Object.assign(failure(timeout ? '接続タイムアウト' : code ? '接続 '+code : '接続または応答エラー'), { gasStatus: 0 });
             }
             if (!response.ok) {
                 const status = Number(response.status || 0);
@@ -141,7 +141,7 @@ async function readRemote(settings, scriptId, options = {}) {
                     if (!options.fetch) console.warn('GAS '+stage+'の読み取り HTTP '+status+'。一時エラーのため再確認します。');
                     continue;
                 }
-                throw failure('HTTP '+status);
+                throw Object.assign(failure('HTTP '+status), { gasStatus: status });
             }
             try { return await response.json(); }
             catch (_) { throw failure('JSON解析失敗'); }

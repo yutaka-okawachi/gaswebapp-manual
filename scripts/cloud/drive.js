@@ -1,5 +1,5 @@
 'use strict';
-const { check } = require('./dataonly');
+const { check, CloudProblem } = require('./dataonly');
 const { sha256, delay } = require('../sync/core');
 const drive = 'https://www.googleapis.com/drive/v3/files/';
 const upload = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -10,19 +10,39 @@ const scopes = {
     store: ['drive.file'],
     gas: ['script.projects.readonly', 'script.deployments.readonly']
 };
-async function renew(secret, type, send = fetch) {
-    const { client_id, client_secret, refresh_token } = JSON.parse(secret);
-    check([client_id, client_secret, refresh_token].every(v => typeof v === 'string' && v));
-    const response = await send('https://oauth2.googleapis.com/token', {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
-        body: new URLSearchParams({ client_id, client_secret, refresh_token, grant_type: 'refresh_token' })
-    });
-    check(response.ok);
-    const token = await response.json();
-    const granted = token.scope.split(' ').sort();
-    check(JSON.stringify(granted) === JSON.stringify(scopes[type].map(s => 'https://www.googleapis.com/auth/' + s).sort()));
-    check(token.token_type === 'Bearer' && token.access_token && token.expires_in >= 300);
-    return { access_token: token.access_token, expiry_date: Date.now() + token.expires_in * 1000 };
+async function renew(secret, type, send = fetch, pause = delay) {
+    check(type === 'gas' || type === 'store');
+    const problem = reason => new CloudProblem((type === 'gas' ? 'gas' : 'drive') + reason);
+    let config;
+    try { config = JSON.parse(secret); } catch (_) { throw problem('Settings'); }
+    const { client_id, client_secret, refresh_token } = config || {};
+    if (![client_id, client_secret, refresh_token].every(v => typeof v === 'string' && v)) throw problem('Settings');
+    // Retry only token renewal, never the operation needing the token.
+    for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt) await pause(1000);
+        let response;
+        try {
+            response = await send('https://oauth2.googleapis.com/token', {
+                method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+                body: new URLSearchParams({ client_id, client_secret, refresh_token, grant_type: 'refresh_token' })
+            });
+        } catch (_) { continue; }
+        if (response.status === 429) throw problem('Limit');
+        if (response.status === 408 || response.status >= 500) {
+            if (response.headers?.get('retry-after')) break;
+            continue;
+        }
+        let token;
+        try { token = await response.json(); } catch (_) { throw problem('Settings'); }
+        if (!response.ok) throw problem(token?.error === 'invalid_grant' ? 'Consent' : 'Settings');
+        if (token?.token_type !== 'Bearer' || typeof token.access_token !== 'string' || !token.access_token ||
+            !Number.isFinite(token.expires_in) || token.expires_in < 300) throw problem('Settings');
+        const granted = typeof token.scope === 'string' ? token.scope.split(' ').sort() : [];
+        const expected = scopes[type].map(s => 'https://www.googleapis.com/auth/' + s).sort();
+        if (JSON.stringify(granted) !== JSON.stringify(expected)) throw problem('Access');
+        return { access_token: token.access_token, expiry_date: Date.now() + token.expires_in * 1000 };
+    }
+    throw problem('Temporary');
 }
 
 function storage(config, auth, send = fetch, pause = delay) {
@@ -76,7 +96,8 @@ function storage(config, auth, send = fetch, pause = delay) {
                     { 'Content-Type': 'application/json', 'Content-Range': 'bytes ' +
                         (probe ? '*' : pos + '-' + (end - 1)) + '/' + bytes.length });
             } catch (err) {
-                check(err instanceof UncertainResponse && !probe);
+                if (!(err instanceof UncertainResponse)) throw err;
+                check(!probe);
                 await pause(1500);
                 probe = true;
                 continue;
