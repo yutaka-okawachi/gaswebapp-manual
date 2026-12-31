@@ -146,6 +146,9 @@ test('Google guidance distinguishes service, permission, temporary failure and v
     c.showCloudPublish();
     c.submitCloudDictionary(f.ticket, true);
     for (const [problem, advice] of [['gasConsent', /GAS読取り用.*再認証/], ['driveConsent', /Drive保存用.*再認証/],
+        ['driveAuth', /Drive保存用の認証設定/], ['driveStorage', /Driveの空き容量/],
+        ['driveAccess', /Drive保存用.*アクセス権/], ['driveUnknown', /保存先と実行履歴/],
+        ['driveTemporary', /Drive保存用.*一時的/], ['driveLimit', /Drive保存用.*利用制限/],
         ['gasAccess', /アクセス権/], ['gasVersion', /GASの版/], ['gasTemporary', /一時的/],
         ['gasLimit', /利用制限/], ['gasSettings', /接続設定/], ['private marker', /公開せず/]]) {
         f.ledger = { ...f.inbox, phase: 'reconfirm', problem, updated: Date.now() };
@@ -159,27 +162,50 @@ test('Google guidance distinguishes service, permission, temporary failure and v
     c.showCloudPublish();
     assert.equal(f.ticket, '');
 });
-function statusDialog(reply) {
+function openStatus(reply) {
     const timers = [], elements = { publish: { hidden: true }, close: {}, status: {} };
     let calls = 0;
     const run = {
         withFailureHandler(fn) { this.failure = fn; return this; },
         withSuccessHandler(fn) { this.success = fn; return this; },
-        cloudDictionaryStatus() { this.success(reply(++calls)); }
+        cloudDictionaryStatus() { ++calls; if (reply) this.success(reply(calls)); }
     };
     const script = fs.readFileSync('src/cloud_sync_dialog.html', 'utf8').split('<script>')[1].split('</script>')[0];
     vm.runInNewContext(script.replace('<?= ticket ?>', ''), {
         document: { getElementById: key => elements[key] }, google: { script: { run } },
-        setTimeout: (fn, ms) => timers.push({ fn, ms })
+        setTimeout(fn, ms) { const timer = { fn, ms }; timers.push(timer); return timer; },
+        clearTimeout(timer) { if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1); }
     });
-    while (timers.length && calls < 24) {
+    return { timers, elements, run, get calls() { return calls; } };
+}
+function statusDialog(reply) {
+    const view = openStatus(reply), { timers, elements } = view;
+    while (timers.length && view.calls < 24) {
         const timer = timers.shift();
-        assert.equal(timer.ms, calls < 4 ? 5000 : 20000);
+        assert.equal(timer.ms, view.calls < 4 ? 5000 : 20000);
         timer.fn();
     }
     assert.equal(timers.length, 0);
     assert(elements.publish.hidden);
-    return { calls, text: elements.status.textContent };
+    return { calls: view.calls, text: elements.status.textContent };
+}
+
+for (const slow of [false, true]) for (const failure of [false, true]) {
+    test('first lookup shows progress and settles once: slow=' + slow + ' failure=' + failure, () => {
+        const view = openStatus(), { elements, timers, run } = view;
+        assert.match(elements.status.textContent, /同期結果を確認中/);
+        assert.deepEqual(timers.map(t => t.ms), [10000]);
+        if (slow) {
+            timers.shift().fn();
+            assert.match(elements.status.textContent, /時間がかかって.*再送せず.*開き直して/);
+        }
+        if (failure) run.failure();
+        else run.success({ waiting: false, message: '完了' });
+        assert.match(elements.status.textContent, failure ? /結果未確認.*再送せず/ : /^完了$/);
+        assert.equal(timers.length, 0);
+        assert.equal(view.calls, 1);
+        assert(elements.publish.hidden);
+    });
 }
 
 test('polling limit keeps the latest receipt and tells the owner how to check again', () => {

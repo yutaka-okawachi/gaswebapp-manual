@@ -5,7 +5,25 @@ const drive = 'https://www.googleapis.com/drive/v3/files/';
 const upload = 'https://www.googleapis.com/upload/drive/v3/files';
 const fields = '?fields=id,shared,ownedByMe,trashed,owners(emailAddress),size,parents,mimeType,version';
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{8,160}$/.test(id);
-class UncertainResponse extends Error {}
+class UncertainResponse extends CloudProblem {
+    constructor() { super('driveTemporary'); }
+}
+
+// Never persist Drive's message. A rejected API call alone cannot prove consent expired.
+async function driveFailure(response) {
+    if (response.status === 401) return new CloudProblem('driveAuth');
+    if (response.status === 429) return new CloudProblem('driveLimit');
+    if (response.status === 403) {
+        let errors;
+        try { errors = (await response.json())?.error?.errors; } catch (_) { /* unknown reason */ }
+        const reason = Array.isArray(errors) && errors.length === 1 && errors[0]?.reason;
+        if (reason === 'storageQuotaExceeded') return new CloudProblem('driveStorage');
+        if (reason === 'rateLimitExceeded' || reason === 'userRateLimitExceeded') return new CloudProblem('driveLimit');
+        if (reason === 'insufficientFilePermissions' || reason === 'appNotAuthorizedToFile')
+            return new CloudProblem('driveAccess');
+    }
+    return new CloudProblem('driveUnknown');
+}
 const scopes = {
     store: ['drive.file'],
     gas: ['script.projects.readonly', 'script.deployments.readonly']
@@ -54,9 +72,9 @@ function storage(config, auth, send = fetch, pause = delay) {
         try {
             r = await send(url, { method, body, signal: AbortSignal.timeout(90000), redirect: 'manual',
                 headers: { ...headers, Authorization: 'Bearer ' + token.access_token } });
-        } catch (_) { throw new UncertainResponse('Drive response unavailable'); }
-        if (r.status === 408 || r.status >= 500) throw new UncertainResponse('Drive response uncertain');
-        check(r.ok || (method === 'PUT' && r.status === 308));
+        } catch (_) { throw new UncertainResponse(); }
+        if (r.status === 408 || r.status >= 500) throw new UncertainResponse();
+        if (!r.ok && !(method === 'PUT' && r.status === 308)) throw await driveFailure(r);
         return r;
     }
     async function inspect(id) {
@@ -96,8 +114,7 @@ function storage(config, auth, send = fetch, pause = delay) {
                     { 'Content-Type': 'application/json', 'Content-Range': 'bytes ' +
                         (probe ? '*' : pos + '-' + (end - 1)) + '/' + bytes.length });
             } catch (err) {
-                if (!(err instanceof UncertainResponse)) throw err;
-                check(!probe);
+                if (!(err instanceof UncertainResponse) || probe) throw err;
                 await pause(1500);
                 probe = true;
                 continue;
@@ -116,7 +133,7 @@ function storage(config, auth, send = fetch, pause = delay) {
             pos = next;
             probe = false;
         }
-        throw Error('upload incomplete');
+        throw new CloudProblem('driveTemporary');
     }
     let revision;
     async function confirmLedger(body, before) {

@@ -16,10 +16,14 @@
   const ticket = '<?= ticket ?>';
   const publish = document.getElementById('publish'), closeButton = document.getElementById('close');
   const statusLine = document.getElementById('status');
-  let sent = false, polls = 0;
-  const failed = () => { statusLine.textContent = '結果未確認です。再送せず「同期結果を確認」を開いてください。'; };
+  let sent = false, polls = 0, slowLookup;
+  const failed = () => {
+    clearTimeout(slowLookup);
+    statusLine.textContent = '結果未確認です。再送せず「同期結果を確認」を開いてください。';
+  };
   function poll() {
     google.script.run.withFailureHandler(failed).withSuccessHandler(result => {
+      clearTimeout(slowLookup);
       statusLine.textContent = result.message;
       if (!result.waiting) return;
       if (++polls < 24) {
@@ -55,6 +59,12 @@
         setTimeout(poll, 4000);
       }).submitCloudDictionary(ticket, true);
     };
-  } else poll();
+  } else {
+    statusLine.textContent = '同期結果を確認中です。';
+    slowLookup = setTimeout(() => {
+      statusLine.textContent = '同期結果の確認に時間がかかっています。このままお待ちください。画面を閉じた場合は再送せず「同期結果を確認」を開き直してください。';
+    }, 10000);
+    poll();
+  }
 </script>
 </html>

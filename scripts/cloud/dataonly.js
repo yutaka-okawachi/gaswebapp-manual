@@ -11,7 +11,7 @@ const seal = value => ({ ...value, checksum: sha256(JSON.stringify(value)) });
 class CloudProblem extends Error {
     constructor(code) {
         super('Cloud operation stopped');
-        check(/^(?:gas|drive)(?:Consent|Access|Temporary|Limit|Settings)$|^gasVersion$/.test(code));
+        check(/^(?:gas|drive)(?:Consent|Access|Temporary|Limit|Settings)$|^gasVersion$|^drive(?:Auth|Storage|Unknown)$/.test(code));
         this.code = code;
     }
 }

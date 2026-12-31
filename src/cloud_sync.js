@@ -166,6 +166,9 @@ function submitCloudDictionary(ticket, confirm) {
 }
 
 function cloudProblemHelp_(code) {
+  if (code === 'driveStorage') return 'Google Driveの空き容量が不足しています。保存先の空き容量を確保してください。';
+  if (code === 'driveAuth') return 'Driveへの接続が認証で拒否されました。管理者がDrive保存用の認証設定を確認してください。';
+  if (code === 'driveUnknown') return 'Driveの処理に失敗しました。管理者が保存先と実行履歴を確認してください。';
   if (code === 'gasVersion') return 'GASの版が一致しません。管理者が編集版・固定公開版と同期元の版を照合してください。';
   if (typeof code !== 'string') return '';
   const match = /^(gas|drive)(Consent|Access|Temporary|Limit|Settings)$/.exec(code);

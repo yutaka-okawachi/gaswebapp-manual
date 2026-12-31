@@ -164,3 +164,30 @@ test('permission denial does not probe the upload again', async () => {
     await assert.rejects(f.io.store(Buffer.alloc(10)));
     assert.equal(f.puts, 1);
 });
+
+for (const [status, reason, code] of [
+    [401, 'authError', 'driveAuth'], [403, 'storageQuotaExceeded', 'driveStorage'],
+    [403, 'insufficientFilePermissions', 'driveAccess'], [403, 'appNotAuthorizedToFile', 'driveAccess'],
+    [403, 'userRateLimitExceeded', 'driveLimit'], [403, 'rateLimitExceeded', 'driveLimit'],
+    [429, null, 'driveLimit'], [403, 'private marker', 'driveUnknown'], [403, null, 'driveUnknown'],
+    [404, null, 'driveUnknown'], [408, null, 'driveTemporary'], [503, null, 'driveTemporary'],
+    [0, null, 'driveTemporary']
+]) {
+    test('classify failed Drive upload without replay: ' + status + ' ' + reason, async () => {
+        const lengths = [];
+        const io = storage({ folder, inbox, ledger, owner }, () => ({ access_token: 'fixture' }), async (url, opts) => {
+            if (opts.method === 'GET') return Response.json({ id: folder, shared: false, trashed: false,
+                ownedByMe: true, owners: [{ emailAddress: owner }], version: '1', mimeType: 'application/vnd.google-apps.folder' });
+            if (opts.method === 'POST') return new Response(null, { headers: {
+                location: 'https://www.googleapis.com/upload/drive/v3/files?upload_id=fixture'
+            } });
+            lengths.push(opts.body.length);
+            if (!status) throw Error('private marker');
+            return reason ? Response.json({ error: { errors: [{ reason }], message: 'private marker' } }, { status })
+                : new Response('private marker', { status });
+        }, async () => {});
+        await assert.rejects(io.store(Buffer.alloc(10)), err => err.code === code &&
+            !err.message.includes('private marker') && !JSON.stringify(err).includes('private marker'));
+        assert.deepEqual(lengths, code === 'driveTemporary' ? [10, 0] : [10]);
+    });
+}
