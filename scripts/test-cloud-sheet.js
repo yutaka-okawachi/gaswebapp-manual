@@ -308,3 +308,45 @@ test('distinguish last receipt from an unsent request and clear the warning on r
     assert(!c.cloudDictionaryStatus().message.includes('前回'));
     assert(c.cloudDictionaryStatus().waiting);
 });
+
+test('web, admin, execution and trigger paths never consume an active sheet confirmation', () => {
+    const f = setup(), c = f.c;
+    f.settings.GAS_SECRET_TOKEN = 'fixture';
+    c.Logger = { log() {} };
+    c.ContentService = { MimeType: { JSON: 'json' },
+        createTextOutput: text => ({ text, setMimeType() { return this; } }) };
+    for (const file of ['mahler_server', 'web_trigger', 'notes_entry_guard', 'setup_credentials']) {
+        vm.runInContext(fs.readFileSync('src/' + file + '.js', 'utf8'), c);
+    }
+    c.showCloudPublish();
+    assert(f.ticket);
+    const confirmation = f.user.CLOUD_CONFIRM;
+    const prior = JSON.stringify(f.inbox);
+    const submitted = { ticket: f.ticket, confirm: true, token: 'fixture' };
+    for (const action of ['submitCloudDictionary', 'showCloudPublish', 'DataOnly', 'Auto', 'Recover']) {
+        for (const name of ['action', 'function']) {
+            const data = { ...submitted, [name]: action };
+            const post = payload => JSON.parse(c.doPost({ postData: { contents: JSON.stringify(payload) } }).text);
+            assert.equal(post(data).error, 'Unknown action');
+            assert.equal(post({ ...data, token: '' }).error, 'Unauthorized');
+            assert.equal(JSON.parse(c.doGet({ parameter: data }).text).error, 'Unknown action');
+        }
+    }
+    const event = { ...submitted, triggerUid: 'fixture' };
+    c.onEdit(event);
+    c.addSheetRowNavigationMenu_ = () => {};
+    const menu = { addItem() { return this; }, addSeparator() { return this; }, addToUi() {} };
+    c.SpreadsheetApp.getUi().createMenu = () => menu;
+    c.onOpen(event);
+    assert.throws(() => c.submitCloudDictionary(event, true));
+    assert.throws(() => c.submitCloudDictionary(randomUUID(), true));
+    const original = c.SpreadsheetApp.getActiveSpreadsheet;
+    c.SpreadsheetApp.getActiveSpreadsheet = () => null;
+    assert.throws(() => c.submitCloudDictionary(f.ticket, true));
+    c.SpreadsheetApp.getActiveSpreadsheet = original;
+    assert.equal(f.sent, 0);
+    assert.equal(JSON.stringify(f.inbox), prior);
+    assert.equal(f.user.CLOUD_CONFIRM, confirmation);
+    c.submitCloudDictionary(f.ticket, true);
+    assert.equal(f.sent, 1);
+});

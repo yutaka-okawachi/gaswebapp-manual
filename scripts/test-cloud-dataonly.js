@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execute, validate, seal, CloudProblem } = require('./cloud/dataonly');
-const { matchDeployment, localManifest, start } = require('./cloud/runner');
+const { matchDeployment, localManifest, start, prepareNoticeCommit } = require('./cloud/runner');
 const { generate, metadataVersionOnly } = require('./cloud/generate');
 const { gasSourceFingerprint, sha256 } = require('./sync/core');
 const base = 'a'.repeat(40), candidate = 'b'.repeat(40);
@@ -53,6 +53,68 @@ function fixture() {
     f.count = name => f.calls.filter(c => c === name).length;
     return f;
 }
+test('cold notification recovery uses only the verified child of the dispatch revision', async () => {
+    const f = fixture();
+    await assert.rejects(f.resume('notify'));
+    const s = f.ledger;
+    let fetched = false;
+    const command = (bin, args, options) => {
+        assert.equal(bin, 'git');
+        assert(options.redactError);
+        switch (args[0]) {
+        case 'rev-parse': return base;
+        case 'rev-list':
+            assert.equal(args.at(-1), candidate);
+            if (!fetched) throw Error('missing');
+            return candidate + ' ' + base;
+        case 'fetch':
+            assert(!fetched);
+            assert.equal(args.at(-1), candidate);
+            assert.equal(args.at(-2), 'https://github.com/yutaka-okawachi/gaswebapp-manual.git');
+            assert(args.includes('--no-write-fetch-head') && args.includes('--refmap='));
+            assert.equal(options.env.GIT_ALLOW_PROTOCOL, 'https');
+            assert(!options.env.GH_TOKEN);
+            fetched = true;
+            return '';
+        case 'show':
+            assert.equal(args[1], candidate + ':mahler-search-app/release.json');
+            return JSON.stringify({ releaseId: s.release });
+        default: throw Error('unexpected operation');
+        }
+    };
+    prepareNoticeCommit(s, command);
+    assert(fetched);
+    prepareNoticeCommit(s, command);
+    for (const field of ['candidate', 'release', 'source', 'id', 'policy', 'input']) {
+        let called = false;
+        assert.throws(() => prepareNoticeCommit({ ...s, success: { ...s.success, [field]: 'other' } },
+            () => { called = true; }));
+        assert(!called);
+    }
+    for (const [cmd, bad] of [['rev-parse', candidate], ['rev-list', candidate + ' ' + base + ' ' + base],
+        ['rev-list', candidate + ' ' + candidate], ['show', '{"releaseId":"other"}']]) {
+        assert.throws(() => prepareNoticeCommit(s, (bin, args, options) =>
+            args[0] === cmd ? bad : command(bin, args, options)));
+    }
+    fetched = false;
+    assert.throws(() => prepareNoticeCommit(s, (bin, args, options) => {
+        if (args[0] === 'fetch') throw Error('unavailable');
+        return command(bin, args, options);
+    }), /unavailable/);
+});
+
+test('unchanged release needs no fetch or parent lookup', async () => {
+    const f = fixture();
+    f.candidate = base;
+    await assert.rejects(f.resume('notify'));
+    const calls = [];
+    prepareNoticeCommit(f.ledger, (_, args) => {
+        calls.push(args[0]);
+        return args[0] === 'rev-parse' ? base : JSON.stringify({ releaseId: f.ledger.release });
+    });
+    assert.deepEqual(calls, ['rev-parse', 'show']);
+});
+
 test('same release is never published twice, even after a delayed duplicate', async () => {
     const f = fixture();
     assert.equal(await f.resume(), 'complete');

@@ -29,6 +29,8 @@ jobs:
           offline node scripts/test-cloud-dataonly.js
           offline node scripts/test-cloud-sheet.js
           offline node scripts/test-cloud-drive.js
+          offline node scripts/test-cloud-notices.js
+          offline node scripts/test-cloud-retention.js
           offline node scripts/cloud/rehearsal.js
           offline node scripts/build-site.js
           offline node -e "require('./scripts/sync/gas').prepareBuild()"

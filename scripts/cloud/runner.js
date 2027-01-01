@@ -40,6 +40,33 @@ function matchDeployment(runs, sha, id) {
     return matches[0]?.id;
 }
 
+// A re-run starts at the dispatch SHA. Resolve only the already verified child,
+// without checking it out, advancing a ref or executing any of its files.
+function prepareNoticeCommit(state, command = run) {
+    const { base, candidate, success, release } = state;
+    check(state.phase === 'notifying' && Number.isSafeInteger(state.apiVerified) &&
+        [base, candidate].every(value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value)) &&
+        typeof release === 'string' && /^[0-9a-f]{64}$/.test(release) &&
+        ['id', 'candidate', 'release', 'source', 'file', 'size', 'input', 'acquired', 'policy']
+            .every(key => state[key] != null && success?.[key] === state[key]));
+    const read = (...args) => command('git', args, { redactError: true }).trim();
+    check(read('rev-parse', 'HEAD') === base);
+    if (candidate !== base) {
+        const parents = () => read('rev-list', '--parents', '-n', '1', candidate);
+        let line;
+        try { line = parents(); } catch (_) {
+            command('git', ['fetch', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules',
+                '--refmap=', 'https://github.com/' + slug + '.git', candidate], {
+                env: { PATH: process.env.PATH, GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'https' },
+                timeout: 90000, redactError: true
+            });
+            line = parents();
+        }
+        check(line === candidate + ' ' + base);
+    }
+    check(JSON.parse(read('show', candidate + ':mahler-search-app/release.json')).releaseId === release);
+}
+
 async function start(e) {
     const base = e.GITHUB_SHA, id = e.REQUEST_ID, sheet = e.PARENT_SHEET;
     check(e.GITHUB_ACTIONS === 'true' && e.GITHUB_REPOSITORY === slug &&
@@ -137,7 +164,10 @@ async function start(e) {
         verify: (commit, runId) => verifyPages(slug, commit, credential, siteUrl, manifest, runId),
         api: () => run('pwsh', ['-NoProfile', '-File', 'scripts/verify-dashboard.ps1', '-BaseUrl', settings.GAS_DEPLOY_URL],
             { env: { ...minimal, HOME: e.RUNNER_TEMP, DASHBOARD_API_TOKEN: e.API_CHECK }, redactError: true }),
-        notify: (state, checkpoint) => notify(state, checkpoint, drive, slug, siteUrl)
+        notify: (state, checkpoint) => {
+            prepareNoticeCommit(state);
+            return notify(state, checkpoint, drive, slug, siteUrl);
+        }
     };
     return execute(io, { id, base, sheet, run: e.GITHUB_RUN_ID });
 }
@@ -150,4 +180,4 @@ if (require.main === module) {
         process.stdout.write('DataOnly verified\n');
     }).catch(() => { process.stderr.write('DataOnly stopped. Check the private ledger.\n'); process.exitCode = 1; });
 }
-module.exports = { start, localManifest, matchDeployment };
+module.exports = { start, localManifest, matchDeployment, prepareNoticeCommit };

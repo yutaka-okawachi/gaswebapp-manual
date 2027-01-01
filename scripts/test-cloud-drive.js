@@ -51,6 +51,19 @@ function service() {
     }, async () => {});
     return f;
 }
+test('private notice journal uses resumable storage and verifies all 1800 paths', async () => {
+    const f = service();
+    f.puts = 2;
+    const paths = Array.from({ length: 1800 }, (_, n) => 'mahler-search-app/terms/fixture-' + n + '.html');
+    const bytes = Buffer.from(JSON.stringify({ schema: 1, paths, held: [] }));
+    assert(bytes.length > 65536);
+    const id = await f.io.storeNotices(bytes);
+    assert.deepEqual(await f.io.load(id), bytes);
+    assert.deepEqual(JSON.parse(await f.io.load(id)).paths, paths);
+    f.shared = folder;
+    await assert.rejects(f.io.load(id));
+    assert.equal(f.writes, 0);
+});
 test('resume interrupted upload with range check, then read back', async () => {
     const f = service(), bytes = Buffer.alloc(5500000, 42);
     assert.equal(await f.io.store(bytes), file);

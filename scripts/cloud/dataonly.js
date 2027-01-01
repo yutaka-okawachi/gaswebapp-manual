@@ -4,6 +4,7 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const sha = /^[0-9a-f]{40}$/;
 const digest = /^[0-9a-f]{64}$/;
 const terminal = ['complete', 'unchanged', 'reconfirm'];
+const backupCount = 5;
 const phases = ['accepted', 'stored', 'review', 'push', 'dispatch', 'verifying', 'api', 'notifying', ...terminal];
 const check = condition => { if (!condition) throw Error('cloud check failed'); };
 const seal = value => ({ ...value, checksum: sha256(JSON.stringify(value)) });
@@ -21,7 +22,13 @@ function history(state, next) {
     const latest = state.success || state.previous || null;
     const success = next || latest;
     const previous = [latest, state.previous].find(item => item && item.release !== success.release);
-    return { success, previous: previous || null };
+    // Only API-verified acquisitions enter the window. Keep the last distinct
+    // release independently, even through many unchanged acquisitions.
+    const backups = [];
+    for (const record of [success, ...(state.backups || []), latest, state.previous]) {
+        if (record && !backups.some(item => item.file === record.file)) backups.push(record);
+    }
+    return { success, previous: previous || null, backups: backups.slice(0, backupCount) };
 }
 
 function validate(record) {
@@ -174,4 +181,4 @@ async function execute(io, job) {
         throw Error('DataOnly stopped');
     }
 }
-module.exports = { check, execute, seal, validate, CloudProblem };
+module.exports = { check, execute, seal, validate, CloudProblem, backupCount };
