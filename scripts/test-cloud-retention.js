@@ -4,12 +4,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { execute, seal, validate } = require('./cloud/dataonly');
-const { capacity, planRetention } = require('./cloud/retention');
+const { capacity, driveBudget, planRetention, checkpoint } = require('./cloud/retention');
 const { sha256 } = require('./sync/core');
 
 async function trial(count, sameRelease = false) {
     const files = new Map();
-    const f = { ledger: { schema: 1, phase: 'empty', generation: 0 }, archive: [],
+    const f = { ledger: { schema: 1, phase: 'empty', generation: 0 }, archive: [], live: [], journal: [], receipts: [],
         complete: true, exclusive: true, privateFolder: true, pins: { restore: [], pending: [], unknown: [], notices: [] } };
     let time = 1000, main = 'a'.repeat(40);
     const load = async id => files.get(id);
@@ -37,6 +37,7 @@ async function trial(count, sameRelease = false) {
         if (fail) return assert.rejects(execute(io, job));
         const outcome = await execute(io, job);
         assert.equal(await execute(io, job), outcome);
+        f.live.push(f.ledger.file);
         f.archive.push(structuredClone(f.ledger));
     }
     for (let i = 1; i <= count; ++i) await sync(i);
@@ -118,4 +119,93 @@ test('budget includes sixth temporary generation and overhead, not projected sav
         assert.equal(capacity({ ...budget, used: value }).reason, 'unknown-space');
     }
     assert.equal(capacity({ ...budget, reserve: 0 }).status, 'stop');
+});
+
+test('new workers retain the full audit history after six successive simulated retirements', async t => {
+    const { f, sync, preview, load, files } = await trial(5);
+    const fs = require('node:fs'), path = require('node:path');
+    const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'trial-inventory-'));
+    const snapshots = [];
+    t.after(() => {
+        for (const name of snapshots) fs.unlinkSync(name);
+        fs.rmdirSync(dir);
+    });
+    async function save(file, status, proof) {
+        const change = await checkpoint(() => f, load, file, status, proof);
+        const name = path.join(dir, String(snapshots.length) + '.json');
+        fs.writeFileSync(name, JSON.stringify(change), { flag: 'wx' });
+        snapshots.push(name);
+        Object.assign(f, JSON.parse(fs.readFileSync(name, 'utf8')));
+    }
+    for (let i = 6; i <= 11; i++) {
+        await sync(i);
+        const file = 'fixture-' + (i - 5);
+        assert.deepEqual((await preview()).planned, [file]);
+        await save(file, 'planned');
+        assert.equal((await preview()).reason, 'reconcile');
+        await assert.rejects(save(file, 'completed'));
+        await save(file, 'unknown');
+        assert.equal((await preview()).status, 'stop');
+        await assert.rejects(save(file, 'unknown'));
+        const { plan, item } = f.journal.at(-1);
+        const proof = { plan, item, status: 'completed' };
+        await assert.rejects(save(file, 'completed', proof));
+        files.delete(file); // In-memory fixture only.
+        f.live = [...files.keys()];
+        assert.equal((await preview()).status, 'stop');
+        await assert.rejects(save(file, 'completed'));
+        await assert.rejects(save(file, 'completed', { ...proof, plan: 'different' }));
+        await save(file, 'completed', proof);
+        const p = await preview();
+        assert.equal(p.status, 'preview');
+        assert.equal(p.keep.length, 5);
+        assert.deepEqual(p.planned, []);
+        assert.equal(f.archive.length, i);
+    }
+    f.live.push('fixture-1');
+    assert.equal((await preview()).status, 'stop');
+    f.live.pop();
+    f.pins.restore.push('fixture-1');
+    assert.equal((await preview()).status, 'stop');
+    f.pins.restore.pop();
+    f.journal[0].item.hash = 'corrupt';
+    assert.equal((await preview()).status, 'stop');
+});
+test('pins are rechecked before intent, cancellation requires evidence and leaves the source present', async () => {
+    const { f, load, preview } = await trial(6);
+    const file = 'fixture-1';
+    const save = async (s, proof) => Object.assign(f, await checkpoint(() => f, load, file, s, proof));
+    await save('planned');
+    f.pins.unknown.push(file);
+    await assert.rejects(save('unknown'));
+    f.pins.unknown.pop();
+    await save('unknown');
+    await assert.rejects(save('cancelled'));
+    const { item, plan } = f.journal.at(-1);
+    await save('cancelled', { plan, item, status: 'cancelled' });
+    assert.deepEqual((await preview()).planned, [file]);
+    await save('planned');
+    assert.notEqual(f.journal.at(-1).plan, plan);
+});
+test('quota uses total usage once, exact int64 math and all pages of the dedicated inventory', async () => {
+    const q = { limit: '9007199254866529', usage: '9007199254700993',
+        usageInDrive: '120000', usageInDriveTrash: '80000' };
+    const row = id => ({ id, ownedByMe: true, shared: false, trashed: false });
+    const expected = ['fixture-1', 'fixture-2'];
+    const page = token => token
+        ? { incompleteSearch: false, files: [row(expected[1])] }
+        : { incompleteSearch: false, files: [row(expected[0])], nextPageToken: 'more' };
+    const run = (quota = q, list = page) => driveBudget(() => ({ storageQuota: quota }), list, expected, 100000, 65536);
+    assert.deepEqual(await run(), { status: 'ok', remaining: '0' });
+    assert.equal((await run({ ...q, limit: '9007199254866528' })).reason, 'driveStorage');
+    const denied = () => { throw Error('permission denied'); };
+    for (const get of [denied, () => ({}), () => ({ storageQuota: { ...q, limit: undefined } })]) {
+        assert.equal((await driveBudget(get, page, expected, 100000, 65536)).status, 'stop');
+    }
+    for (const list of [denied, () => page(), () => page('more'),
+        () => ({ ...page(), incompleteSearch: true }), () => ({ files: expected.map(row) }),
+        () => ({ incompleteSearch: false, files: [...expected.map(row), row('fixture-3')] }),
+        () => ({ incompleteSearch: false, files: expected.map(id => ({ ...row(id), shared: true })) })]) {
+        assert.equal((await run(q, list)).status, 'stop');
+    }
 });
