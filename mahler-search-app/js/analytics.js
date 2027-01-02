@@ -147,7 +147,7 @@
 
         const copyright = document.createElement('span');
         copyright.className = 'site-legal-footer__copyright';
-        copyright.textContent = '© 2014–2026 Yutaka Okawachi';
+        copyright.textContent = `© 2014–${new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Tokyo' }).format(new Date())} Yutaka Okawachi`;
 
         footer.append(privacyLink, separator, licenseLink, copyright);
         document.body.appendChild(footer);

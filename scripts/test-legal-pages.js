@@ -16,7 +16,8 @@ const sitemap = fs.readFileSync(path.join(repositoryRoot, 'sitemap.xml'), 'utf8'
 assert.ok(analytics.includes("footer.className = 'site-legal-footer'"));
 assert.ok(analytics.includes("privacyLink.textContent = 'プライバシーポリシー'"));
 assert.ok(analytics.includes("licenseLink.textContent = 'ライセンス・利用条件'"));
-assert.ok(analytics.includes("copyright.textContent = '© 2014–2026 Yutaka Okawachi'"));
+assert.ok(analytics.includes("copyright.textContent = `© 2014–"));
+assert.ok(analytics.includes("timeZone: 'Asia/Tokyo'"));
 assert.ok(commonCss.includes('.site-legal-footer'));
 
 [
@@ -56,3 +57,14 @@ for(const [from,to] of Object.entries(legal.officialEnglishLinks)){
  assert(legal.decorateHtml(raw,{language:'ja',file:'privacy.html'}).includes('href="'+from+'"'));
 }
 console.log('Static legal footer: independent of telemetry/JavaScript, idempotent, relative language paths and English-only official references passed.');
+
+for (const [when,year] of [['2026-12-31T14:59:59Z','2026'],['2026-12-31T15:00:00Z','2027'],['2027-12-31T15:00:00Z','2028']]) {
+ const now=new Date(when);
+ assert.strictEqual(legal.copyrightYear(now),year);
+ for(const language of ['ja','en']){
+  const output=legal.decorateHtml('<html><body>Unchanged</body></html>',{language,file:'index.html',now});
+  assert(output.includes('© 2014–'+year+' Yutaka Okawachi'));
+  assert.strictEqual(legal.decorateHtml(output,{language,file:'index.html',now}),output);
+ }
+}
+console.log('JST copyright rollover 2026/2027/2028 passed.');
